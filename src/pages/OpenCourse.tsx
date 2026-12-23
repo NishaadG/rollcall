@@ -118,7 +118,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
             <p><strong>{name.trim()}</strong> by {school.trim()}</p>
             <p>
               {count(draft.classes, 'class', 'classes')} at {dollars(draft.fee)}, so a seat costs{' '}
-              <strong>{dollars(draft.fee * BigInt(draft.classes))}</strong>. The school is paid {dollars(draft.fee)} for each class it holds,
+              <strong>{dollars(draft.fee * BigInt(draft.classes))}</strong>. For each class it holds, the school is paid {dollars(draft.fee)} per family,
               once {duration(draft.objection)} have passed without an objection.
             </p>
             <p>If there is no class for {duration(draft.silence)}, the course ends and anyone can send the unused money back to the families.</p>

@@ -17,6 +17,11 @@ npm start
 
 Your browser opens the site. It talks to contracts that are already running on Stellar's public test network, and it makes free test accounts for you.
 
+| On the test network | Contract |
+|---|---|
+| Rollcall | [`CAB25Z367ZPPCANIGDJGS33ATFEN2FS5ZLYDVJ5WTQISYO7ERMSVL53E`](https://stellar.expert/explorer/testnet/contract/CAB25Z367ZPPCANIGDJGS33ATFEN2FS5ZLYDVJ5WTQISYO7ERMSVL53E) |
+| Play money | [`CDD6NQP2IAYNKAQH4WE3VEXELR47OC65EFLVCN5XLTPOS4DVL7WOMZTQ`](https://stellar.expert/explorer/testnet/contract/CDD6NQP2IAYNKAQH4WE3VEXELR47OC65EFLVCN5XLTPOS4DVL7WOMZTQ) |
+
 ## See it work in about four minutes
 
 Press **Try it with play money**. You play every part on the real test network:
