@@ -1965,7 +1965,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "test-rupees"
+name = "test-dollars"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

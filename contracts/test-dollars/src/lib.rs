@@ -7,16 +7,19 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, panic_with_error, Address, Env, MuxedAddress, String,
 };
 
-/// ₹50,000, with two decimals for paise.
-pub const HANDOUT: i128 = 5_000_000;
+/// The same number of decimals as USDC on Stellar, so a course can switch to it without changing any amounts.
+pub const DECIMALS: u32 = 7;
+/// $10,000.
+pub const HANDOUT: i128 = 10_000 * 10_i128.pow(DECIMALS);
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Error {
-    BadAmount = 1,
-    NotEnough = 2,
-    NotAllowed = 3,
+    // Numbered away from the Rollcall errors, because a refused payment reaches the family as a number only.
+    BadAmount = 201,
+    NotEnough = 202,
+    NotAllowed = 203,
 }
 
 #[contracttype]
@@ -65,10 +68,10 @@ struct Approve {
 }
 
 #[contract]
-pub struct TestRupees;
+pub struct TestDollars;
 
 #[contractimpl]
-impl TestRupees {
+impl TestDollars {
     /// Tops an account up to the handout. Taking it twice changes nothing.
     pub fn take(env: Env, to: Address) -> i128 {
         to.require_auth();
@@ -82,7 +85,7 @@ impl TestRupees {
 }
 
 #[contractimpl]
-impl TokenInterface for TestRupees {
+impl TokenInterface for TestDollars {
     fn allowance(env: Env, from: Address, spender: Address) -> i128 {
         allowance(&env, &from, &spender).amount
     }
@@ -130,15 +133,15 @@ impl TokenInterface for TestRupees {
     }
 
     fn decimals(_env: Env) -> u32 {
-        2
+        DECIMALS
     }
 
     fn name(env: Env) -> String {
-        String::from_str(&env, "Test Rupees (no value)")
+        String::from_str(&env, "Test Dollars (no value)")
     }
 
     fn symbol(env: Env) -> String {
-        String::from_str(&env, "tINR")
+        String::from_str(&env, "tUSD")
     }
 }
 
@@ -200,10 +203,10 @@ mod test {
     use super::*;
     use soroban_sdk::testutils::{Address as _, Ledger as _};
 
-    fn setup() -> (Env, TestRupeesClient<'static>, Address, Address) {
+    fn setup() -> (Env, TestDollarsClient<'static>, Address, Address) {
         let env = Env::default();
         env.mock_all_auths();
-        let money = TestRupeesClient::new(&env, &env.register(TestRupees, ()));
+        let money = TestDollarsClient::new(&env, &env.register(TestDollars, ()));
         let (a, b) = (Address::generate(&env), Address::generate(&env));
         money.take(&a);
         (env, money, a, b)

@@ -1,33 +1,49 @@
 use soroban_sdk::{contracterror, contractevent, contracttype, Address, String, Vec};
 
+// Numbered from 101 because a token's own errors pass through `join` unchanged, and Stellar's built-in tokens use the
+// first few numbers.
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq)]
 #[repr(u32)]
 pub enum Error {
     /// There is no course or seat with that number.
-    NotFound = 1,
+    NotFound = 101,
     /// The terms are outside what the contract accepts.
-    BadTerms = 2,
+    BadTerms = 102,
     /// The course was stopped, has gone silent, or has held all its classes.
-    CourseOver = 3,
+    CourseOver = 103,
     /// The seat is taken.
-    SeatTaken = 4,
+    SeatTaken = 104,
+    /// This family left the course before, and leaving is final.
+    CannotReturn = 105,
     /// The next class cannot be marked yet.
-    TooSoon = 5,
+    TooSoon = 106,
     /// A class with nobody enrolled cannot be marked.
-    NobodyEnrolled = 6,
+    NobodyEnrolled = 107,
     /// The seat was already given up.
-    SeatEnded = 7,
+    SeatEnded = 108,
     /// The time to object to one of those classes has passed.
-    TooLateToObject = 8,
-    /// The course is still running, so only the family can end its seat.
-    StillRunning = 9,
+    TooLateToObject = 109,
+    /// The course is still running, so only the family or the centre can end a seat.
+    StillRunning = 110,
     /// The last classes can still be objected to, so the family has to act first.
-    FamilyCanStillObject = 10,
+    FamilyCanStillObject = 111,
     /// No class has got past its objection time since the last collection.
-    NothingToCollect = 11,
-    /// Every one of those seats was already given up.
-    NothingToReturn = 12,
+    NothingToCollect = 112,
+    /// None of those seats has money that can be sent back now.
+    NothingToReturn = 113,
+    /// The token would not pay this family, for example because its issuer froze the account.
+    TokenRefused = 114,
+}
+
+/// The shortest times any course may promise. Set once, when the contract is deployed.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Floors {
+    /// Between two classes, so that a centre cannot mark a whole course in one afternoon.
+    pub gap: u64,
+    /// To object to a class, so that a family has a real chance to.
+    pub objection: u64,
 }
 
 /// What a centre promises when it opens a course. Times are in seconds.
@@ -45,7 +61,7 @@ pub struct Terms {
     pub seats: u32,
     /// When the first class can be marked.
     pub starts: u64,
-    /// The shortest time between two classes, so a centre cannot mark a whole course in one afternoon.
+    /// The shortest time between two classes. The closer to the real timetable, the slower a dishonest centre is.
     pub gap: u64,
     /// How long a family can say that a marked class did not happen.
     pub objection: u64,
@@ -76,7 +92,7 @@ pub struct Course {
     /// What the centre can collect.
     pub earned: i128,
     pub collected: i128,
-    /// How many times a family said a class did not happen.
+    /// Fees that families took back because, they said, the class did not happen.
     pub disputed: u32,
     /// The centre ended the course early.
     pub stopped: bool,
@@ -88,9 +104,9 @@ pub struct Seat {
     pub family: Address,
     /// Classes already held when the family took this seat. It pays only for the ones after.
     pub from: u32,
-    /// Classes held when the seat ended, or nothing while the family still has it.
+    /// The class count when the seat ended, or nothing while the family still has it.
     pub until: Option<u32>,
-    /// How many of those classes the family said did not happen.
+    /// How many of the classes up to then the family said did not happen.
     pub not_held: u32,
     /// What the family got back.
     pub refund: i128,
@@ -125,11 +141,8 @@ impl Course {
         }
     }
 
-    /// What a seat has paid for classes that have not been marked.
-    pub fn unused(&self, seat: &Seat) -> i128 {
-        if seat.until.is_some() {
-            return 0;
-        }
+    /// What each seat has paid for classes that have not been marked.
+    pub fn unused(&self) -> i128 {
         self.terms.fee * i128::from(self.terms.classes - self.held)
     }
 
@@ -138,16 +151,15 @@ impl Course {
         self.pending.len().min(self.held - seat.from)
     }
 
-    /// Takes one seat out of the course, and out of the latest `not_held` classes the centre would have been paid for.
-    pub fn release(&mut self, not_held: u32) {
+    /// Takes one seat out of the course, and out of the latest `unpaid` classes the centre would have been paid for.
+    pub fn release(&mut self, unpaid: u32) {
         let marks = self.pending.len();
-        for i in marks - not_held..marks {
+        for i in marks - unpaid..marks {
             let mut mark = self.pending.get_unchecked(i);
             mark.seats -= 1;
             self.pending.set(i, mark);
         }
         self.seats -= 1;
-        self.disputed += not_held;
     }
 }
 
@@ -156,6 +168,9 @@ pub enum Key {
     Courses,
     Course(u32),
     Seat(u32, u32),
+    /// Marks a family that left a course.
+    Left(u32, Address),
+    Floors,
 }
 
 #[contractevent]
@@ -194,6 +209,14 @@ pub struct Refunded {
     pub seat: u32,
     pub amount: i128,
     pub not_held: u32,
+}
+
+/// The centre ended a seat. A `Refunded` event follows with the amount.
+#[contractevent]
+pub struct Removed {
+    #[topic]
+    pub course: u32,
+    pub seat: u32,
 }
 
 #[contractevent]
