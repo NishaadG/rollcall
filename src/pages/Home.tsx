@@ -22,11 +22,11 @@ export function Home() {
       <section className="rules" aria-labelledby="rules-title">
         <h2 id="rules-title">Three rules, and nobody to ask for permission</h2>
         <Rule row={['ink', 'ink', 'ink', 'blank', 'blank', 'blank']} title="A class earns a fee">
-          The school marks a class as held, and one fee per child becomes its own. It never holds money for a class it has not taught.
+          The school marks a class as held, and one fee per child becomes its own. It never holds money for a class that is still to come.
         </Rule>
         <Rule row={['ink', 'ink', 'refused', 'returned', 'returned', 'returned']} title="A class that did not happen can be refused">
           A new mark is only in pencil. Until it turns to ink, the family can say the class did not happen, and leaves with that fee and
-          every unused one. Lying costs the school a pupil, and leaving costs the family its seat, so neither side gains by it.
+          every unused one. A school that lies loses the pupil. A family that lies loses the seat, and cannot take another.
         </Rule>
         <Rule row={['ink', 'ink', 'ink', 'returned', 'returned', 'returned']} title="Silence ends the course">
           If the school stops teaching for longer than it promised, anyone can send the unused money home. It can only go to the families.
@@ -52,8 +52,8 @@ export function Home() {
           </li>
         </ul>
         <p>
-          A right to a refund is worth little once the money is spent. Rollcall never lets a school hold fees for classes it has not given,
-          so there is nothing to win back.
+          A right to a refund is worth little once the money is spent. With Rollcall the school never holds fees for classes still to
+          come, so there is nothing to win back.
         </p>
       </section>
     </>

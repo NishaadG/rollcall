@@ -16,7 +16,13 @@ export function MoneyBar({ course, now }: { course: Course; now: number }) {
     <section className="money" aria-labelledby="money-title">
       <h2 id="money-title">Where the money is</h2>
       <p className="lead">
-        {held > 0n ? <><strong>{dollars(held)}</strong> is held by the contract, not by the school.</> : 'Nothing is left in the contract.'}
+        {held > 0n ? (
+          <><strong>{dollars(held)}</strong> is held by the contract, not by the school.</>
+        ) : money.collected > 0n ? (
+          'Nothing is left in the contract.'
+        ) : (
+          'The contract holds nothing for this course right now.'
+        )}
       </p>
       <div className="bar" aria-hidden="true">
         {parts.map((p) => p.amount > 0n && <span key={p.key} className={`part ${p.key}`} style={{ flexGrow: Number(p.amount / 100_000n) }} />)}

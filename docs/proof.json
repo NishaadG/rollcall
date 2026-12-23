@@ -1,54 +1,72 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-23T17:09:22.343Z",
+  "ranAt": "2026-12-23T17:30:07.024Z",
   "rollcall": "CCZFQW7UZNHUMSVQJ22VA3Y2IXZK7RMJZ3373BSOTNMWKCZ2J7T4NF4O",
   "money": "CDPC7VR7JB3YHMC3PEO3J2WRJOLSCSPRZOINYZT2RH3Y5J4KIIDLYR7J",
-  "course": 0,
+  "course": 9,
   "steps": [
     {
       "what": "The school opens a course of 8 classes at $20 each",
-      "hash": "d5042986dcfe8004b2f89f75641ef1bf6eebb00c3fccd5da22c8f816ba0aed84",
-      "link": "https://stellar.expert/explorer/testnet/tx/d5042986dcfe8004b2f89f75641ef1bf6eebb00c3fccd5da22c8f816ba0aed84"
-    },
-    {
-      "what": "Cleo's family pays for all 8 classes",
-      "hash": "dc1cb897652a346f7c411b29925fd2f136fcbe109f27327629787b36c5bbe522",
-      "link": "https://stellar.expert/explorer/testnet/tx/dc1cb897652a346f7c411b29925fd2f136fcbe109f27327629787b36c5bbe522"
-    },
-    {
-      "what": "Ben's family pays for all 8 classes",
-      "hash": "40eb33c000535ae6cdae24d9e4a270037b0dc7399c7032751b7476aa295e9190",
-      "link": "https://stellar.expert/explorer/testnet/tx/40eb33c000535ae6cdae24d9e4a270037b0dc7399c7032751b7476aa295e9190"
+      "hash": "e61a5a54e189db28b84a4a8ae18cb98346b9a010da202771a49ec2b4bc9c69ab",
+      "link": "https://stellar.expert/explorer/testnet/tx/e61a5a54e189db28b84a4a8ae18cb98346b9a010da202771a49ec2b4bc9c69ab"
     },
     {
       "what": "Ada's family pays for all 8 classes",
-      "hash": "97f38056ef19c4664f9e748187aa3f9e3072fa537d517e8f0f694871225584da",
-      "link": "https://stellar.expert/explorer/testnet/tx/97f38056ef19c4664f9e748187aa3f9e3072fa537d517e8f0f694871225584da"
+      "hash": "f3f0701b20fdbc47ce081317d16ceba41d5ea6dcc645bd50ca9a240ebb074c0e",
+      "link": "https://stellar.expert/explorer/testnet/tx/f3f0701b20fdbc47ce081317d16ceba41d5ea6dcc645bd50ca9a240ebb074c0e"
+    },
+    {
+      "what": "Cleo's family pays for all 8 classes",
+      "hash": "a4449c9a7dc88e52ece85ba2a30fd08ba4d31f330bf4a7e55aa90e634dc404ab",
+      "link": "https://stellar.expert/explorer/testnet/tx/a4449c9a7dc88e52ece85ba2a30fd08ba4d31f330bf4a7e55aa90e634dc404ab"
+    },
+    {
+      "what": "Ben's family pays for all 8 classes",
+      "hash": "73a83de759a65d2f3769aec2e9576b84c353470d1e4993313a2d82ed2a3531e4",
+      "link": "https://stellar.expert/explorer/testnet/tx/73a83de759a65d2f3769aec2e9576b84c353470d1e4993313a2d82ed2a3531e4"
     },
     {
       "what": "The school marks class 1",
-      "hash": "6e60f3b471d3cdceccc5a408a0250a905cdb60c9508fe03901ea8ddfbeccedfe",
-      "link": "https://stellar.expert/explorer/testnet/tx/6e60f3b471d3cdceccc5a408a0250a905cdb60c9508fe03901ea8ddfbeccedfe"
+      "hash": "7a6f9d09bd19fa0a367323c03ab565d6f1e76f66c1098973aadc8bfbe5030ab6",
+      "link": "https://stellar.expert/explorer/testnet/tx/7a6f9d09bd19fa0a367323c03ab565d6f1e76f66c1098973aadc8bfbe5030ab6"
     },
     {
       "what": "The school marks class 2, which did not happen",
-      "hash": "b2bdaa7e12303e10163b1b617f30f6b9402ee55cce24797b2e2da826bf0f4b9d",
-      "link": "https://stellar.expert/explorer/testnet/tx/b2bdaa7e12303e10163b1b617f30f6b9402ee55cce24797b2e2da826bf0f4b9d"
+      "hash": "73ba6eb1381edd45ca6de8b6487453cee03dace4b15412d34813c5f263e4ab5c",
+      "link": "https://stellar.expert/explorer/testnet/tx/73ba6eb1381edd45ca6de8b6487453cee03dace4b15412d34813c5f263e4ab5c"
     },
     {
       "what": "Ben's family says class 2 did not happen, and leaves with that fee and every unused one",
-      "hash": "f6558399998c3ddfad3362f2ac9461564c4a6bc1f24ae0310b32fa9b313ca74e",
-      "link": "https://stellar.expert/explorer/testnet/tx/f6558399998c3ddfad3362f2ac9461564c4a6bc1f24ae0310b32fa9b313ca74e"
+      "hash": "9ace8084541f82e0f377690385895abb0a16d7f2a89a6c8707f82f8b6af82676",
+      "link": "https://stellar.expert/explorer/testnet/tx/9ace8084541f82e0f377690385895abb0a16d7f2a89a6c8707f82f8b6af82676"
     },
     {
       "what": "The school went silent, so a stranger sends the unused money home",
-      "hash": "088274f3a936a3326f6ba75bb2a8731297e67d3cbed3de3e506a4d1d92b4d2e2",
-      "link": "https://stellar.expert/explorer/testnet/tx/088274f3a936a3326f6ba75bb2a8731297e67d3cbed3de3e506a4d1d92b4d2e2"
+      "hash": "281de78579f178ed38f6d62b3c748a0268d2ec66ee07b9060fafae25c69fbab9",
+      "link": "https://stellar.expert/explorer/testnet/tx/281de78579f178ed38f6d62b3c748a0268d2ec66ee07b9060fafae25c69fbab9"
     },
     {
       "what": "The school collects the fees it earned",
-      "hash": "6d6bec3d0df244eb11ed638933694306a253f431d749bbb8df2e65e43c28e542",
-      "link": "https://stellar.expert/explorer/testnet/tx/6d6bec3d0df244eb11ed638933694306a253f431d749bbb8df2e65e43c28e542"
+      "hash": "1163e811de94ae1ded61f7decd102dc1515b1e53a979ab2a413edc0ec9a9de36",
+      "link": "https://stellar.expert/explorer/testnet/tx/1163e811de94ae1ded61f7decd102dc1515b1e53a979ab2a413edc0ec9a9de36"
+    }
+  ],
+  "refusals": [
+    {
+      "what": "the school collects before families had time to object",
+      "reason": "NothingToCollect"
+    },
+    {
+      "what": "Ben's family comes back after leaving",
+      "reason": "CannotReturn"
+    },
+    {
+      "what": "someone sends the money home while the course is running",
+      "reason": "StillRunning"
+    },
+    {
+      "what": "the school marks another class after going silent",
+      "reason": "CourseOver"
     }
   ]
 }

@@ -76,7 +76,7 @@ export function How() {
 }
 
 function Part({ title, children }: { title: string; children: ReactNode }) {
-  return <section><h2>{title}</h2>{children}</section>
+  return <section><h2>{title}</h2><div className="body">{children}</div></section>
 }
 const Out = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>
 const A = ({ id, children }: { id: string; children: ReactNode }) => <Out href={contractLink(id)}>{children}</Out>

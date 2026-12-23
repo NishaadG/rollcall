@@ -86,7 +86,7 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .register tbody tr:last-child > * { border-bottom: 0; }
 .register thead th { height: 2.5rem; font-size: 0.875rem; color: var(--soft); border-bottom: 2px solid var(--rule); }
 .register thead .held { color: var(--text); font-weight: 650; }
-.register .who { position: sticky; left: 0; z-index: 1; background: var(--sheet); text-align: left; padding-inline: 1.1rem 0.9rem; white-space: nowrap; border-right: 3px double var(--margin); }
+.register .who { position: sticky; left: 0; z-index: 1; background: linear-gradient(90deg, var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) right / 3px 100% no-repeat var(--sheet); text-align: left; padding-inline: 1.1rem 0.9rem; white-space: nowrap; }
 .register tbody .who { font-weight: 600; }
 .sheet-title { padding: 0.8rem 1.1rem 0.5rem; color: var(--soft); font-size: 0.95rem; position: sticky; left: 0; }
 .sheet-title strong { color: var(--text); margin-right: 0.6rem; }
@@ -131,12 +131,12 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .why { margin-top: 3.5rem; gap: 1.1rem; }
 .why h2 { font-size: 1.7rem; }
 .facts { display: grid; gap: 1.5rem 2.5rem; }
-.facts li { border-top: 3px double var(--margin); padding-top: 0.8rem; }
+.facts li { background: linear-gradient(var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) top / 100% 3px no-repeat; padding-top: 0.95rem; }
 .facts strong { display: block; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-bottom: 0.25rem; }
 .how table { border-collapse: collapse; width: 100%; background: var(--sheet); box-shadow: 0 1px 2px rgb(20 60 51 / 0.2); }
 .how th, .how td { text-align: left; vertical-align: top; padding: 0.7rem 1rem; border-bottom: 1px solid var(--rule); }
 .how thead th { font-size: 0.9rem; color: var(--soft); border-bottom-width: 2px; }
-.how tbody th { font-weight: 600; width: 38%; border-right: 3px double var(--margin); }
+.how tbody th { font-weight: 600; width: 38%; background: linear-gradient(90deg, var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) right / 3px 100% no-repeat; }
 .scroll { overflow-x: auto; }
 .rules > h2 { font-size: 1.7rem; margin-bottom: 1.25rem; }
 .rule { display: grid; gap: 0.75rem 2.5rem; padding-block: 1.6rem; border-top: 1px solid #b4c4ba; }
@@ -148,6 +148,8 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 /* A course */
 .course { display: grid; gap: 1.5rem; }
 .title { display: grid; gap: 0.35rem; }
+.title p { max-width: none; }
+.top { display: grid; gap: 1.5rem 2.5rem; align-items: start; }
 .title h1 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem); }
 .status { font-weight: 600; }
 .status.running, .status.finished { color: var(--back); }
@@ -200,20 +202,20 @@ legend { padding: 0 0 0.3rem; }
 .open header { gap: 0.4rem; }
 .three { display: grid; gap: 1.1rem; align-items: end; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.75rem; }
-.slip { background: var(--sheet); border-radius: 3px; padding: 1.4rem 1.6rem 1.6rem; display: grid; gap: 0.9rem; justify-items: start; align-content: start; box-shadow: 0 1px 2px rgb(20 60 51 / 0.2), 0 8px 24px -12px rgb(20 60 51 / 0.35); }
+.slip { align-self: start; background: var(--sheet); border-radius: 3px; padding: 1.4rem 1.6rem 1.6rem; display: grid; gap: 0.9rem; justify-items: start; align-content: start; box-shadow: 0 1px 2px rgb(20 60 51 / 0.2), 0 8px 24px -12px rgb(20 60 51 / 0.35); }
 .warn { background: var(--gold-pale); padding: 0.8rem 1rem; border-radius: 4px; }
 .warn ul, .slip ul.error { list-style: disc; padding-left: 1.2rem; display: grid; gap: 0.35rem; }
 
 /* The record */
 .courses { display: grid; gap: 1.5rem; }
 .school { background: var(--sheet); border-radius: 3px; box-shadow: 0 1px 2px rgb(20 60 51 / 0.2); padding: 1.1rem 1.4rem 0.5rem; }
-.school header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1.5rem; padding-bottom: 0.7rem; border-bottom: 3px double var(--margin); }
+.school header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 1.5rem; padding-bottom: 0.85rem; background: linear-gradient(var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) bottom / 100% 3px no-repeat; }
 .school li { display: grid; gap: 0.1rem 1.5rem; padding-block: 0.7rem; border-bottom: 1px solid var(--rule); }
 .school li:last-child { border-bottom: 0; }
 
 /* How it works */
-.how { display: grid; gap: 2.25rem; }
-.how section { display: grid; gap: 0.7rem; }
+.how { display: grid; gap: 2.75rem; }
+.how section, .body { display: grid; gap: 0.7rem; align-content: start; min-width: 0; }
 .how li { max-width: 62ch; }
 .how ul.list { list-style: disc; padding-left: 1.2rem; display: grid; gap: 0.5rem; }
 
@@ -225,6 +227,9 @@ legend { padding: 0 0 0.3rem; }
 }
 @media (min-width: 62rem) {
   .hero { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); padding-block: 2.5rem 4.5rem; }
+  .top { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+  .top .money { padding-top: 0.6rem; }
+  .how section { grid-template-columns: 17rem minmax(0, 1fr); column-gap: 3rem; }
   .under { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
   .open { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
   .open header { grid-column: 1 / -1; }

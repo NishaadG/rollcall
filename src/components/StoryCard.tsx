@@ -92,7 +92,7 @@ export function StoryCard({ story, state, clock, people, action }: Props) {
           </Part>
         )}
         {step === 'wait' && (
-          <Part as="nobody" title="The school shuts, and nobody answers the phone">
+          <Part as="out of luck, or so it seems" title="The school shuts, and nobody answers the phone">
             <p>
               Its terms promise a class at least every {duration(Number(silence))}. Once that passes in silence, the course is over. There
               is no form to fill in and nobody to convince.

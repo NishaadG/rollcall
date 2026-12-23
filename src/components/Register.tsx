@@ -72,7 +72,8 @@ export function Register({ course, seats, now, nameOf, caption, small }: Props) 
             {free > 0 && !small && (
               <tr className="free">
                 <th scope="row" className="who">{count(free, 'free seat')}</th>
-                <td colSpan={numbers.length + 1} />
+                {numbers.map((k) => <td key={k} />)}
+                <td className="sum" />
               </tr>
             )}
           </tbody>

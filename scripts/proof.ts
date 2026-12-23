@@ -1,9 +1,9 @@
 /**
  * Runs the whole story on Stellar's test network with new accounts, checks every balance, and writes the transactions
- * to `docs/proof.json`. It uses the same code as the website. Takes about two minutes: `npm run proof`.
+ * to `docs/proof.json` and the README. It uses the same code as the website. Takes about two minutes: `npm run proof`.
  */
 import assert from 'node:assert/strict'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { collect, type Done, leave, markClass, openCourse, sendMoneyHome, takeSeat, takeTestMoney } from '../src/chain/act'
 import { ActionError } from '../src/chain/errors'
 import { MONEY_ID, ROLLCALL_ID, txLink } from '../src/chain/network'
@@ -16,6 +16,7 @@ const FEE = 200_000_000n
 const CLASSES = 8
 
 const steps: { what: string; hash: string; link: string }[] = []
+const refusals: { what: string; reason: string }[] = []
 async function step<T>(what: string, doing: Promise<Done<T>>): Promise<T> {
   const { value, hash } = await doing
   steps.push({ what, hash, link: txLink(hash) })
@@ -26,6 +27,7 @@ async function step<T>(what: string, doing: Promise<Done<T>>): Promise<T> {
 async function refused(what: string, reason: string, doing: Promise<unknown>): Promise<void> {
   const error = await doing.then(() => undefined, (e: unknown) => e)
   assert(error instanceof ActionError && error.reason === reason, `${what}: expected ${reason}, got ${error}`)
+  refusals.push({ what, reason })
   console.log(`ok  refused: ${what} (${reason})`)
 }
 
@@ -86,5 +88,15 @@ console.log(`\nEvery balance matches: families paid ${dollars(FEE * 5n)} for cla
 mkdirSync('docs', { recursive: true })
 writeFileSync(
   'docs/proof.json',
-  `${JSON.stringify({ network: 'testnet', ranAt: new Date().toISOString(), rollcall: ROLLCALL_ID, money: MONEY_ID, course: id, steps }, null, 2)}\n`,
+  `${JSON.stringify({ network: 'testnet', ranAt: new Date().toISOString(), rollcall: ROLLCALL_ID, money: MONEY_ID, course: id, steps, refusals }, null, 2)}\n`,
 )
+
+const table = [
+  '| Step | Transaction |',
+  '|---|---|',
+  ...steps.map(({ what, hash, link }) => `| ${what} | [${hash.slice(0, 8)}](${link}) |`),
+].join('\n')
+const readme = readFileSync('README.md', 'utf8')
+const filled = readme.replace(/(<!-- proof -->\n)[^]*?(<!-- \/proof -->)/, (_, open, close) => `${open}${table}\n${close}`)
+assert(filled.includes(table), 'README.md has lost its proof markers')
+writeFileSync('README.md', filled)
