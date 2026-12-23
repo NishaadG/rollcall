@@ -41,6 +41,7 @@ main.wrap { flex: 1; padding-block: 2.25rem 4rem; }
 .skip { position: absolute; left: 1rem; top: -4rem; z-index: 2; background: var(--sheet); padding: 0.6rem 1rem; border-radius: var(--radius); }
 .skip:focus { top: 0.6rem; }
 .small { font-size: 0.875rem; color: var(--soft); }
+h1, h2, h3, .name, .school li a, .slip p { overflow-wrap: anywhere; }
 .lead { color: var(--soft); }
 .plain { display: grid; gap: 1rem; padding-block: 2rem; }
 
@@ -73,9 +74,15 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .press-note { color: var(--soft); font-size: 0.95rem; }
 .pen { display: inline-block; width: 1.1rem; height: 0.55rem; margin-right: 0.5rem; border-bottom: 2px solid var(--ink); border-radius: 1px; transform-origin: left; animation: write 1.1s ease-in-out infinite; }
 @keyframes write { 0% { transform: scaleX(0); } 70%, 100% { transform: scaleX(1); } }
+.start { display: grid; gap: 0.75rem; justify-items: start; }
+.setting-up { display: grid; gap: 0.5rem; }
+.start .steps { flex-direction: column; }
+.start .steps .pen { margin: 0 0 0 0.3rem; }
 .row { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: center; }
 .error { color: var(--red); font-weight: 550; }
-.refusal { background: #fbe9e7; border-radius: 4px; padding: 0.65rem 0.9rem; max-width: 62ch; }
+.refusal { background: #fbe9e7; border-radius: 4px; padding: 0.65rem 0.9rem; max-width: 66ch; display: grid; gap: 0.3rem; }
+.refusal.unsure { background: var(--gold-pale); }
+.refusal.unsure strong { color: var(--text); }
 .refusal strong { color: var(--red); }
 
 /* The register */
@@ -88,6 +95,8 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .register thead .held { color: var(--text); font-weight: 650; }
 .register .who { position: sticky; left: 0; z-index: 1; background: linear-gradient(90deg, var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) right / 3px 100% no-repeat var(--sheet); text-align: left; padding-inline: 1.1rem 0.9rem; white-space: nowrap; }
 .register tbody .who { font-weight: 600; }
+/* The money moves under the name on a phone, where the last column would be off the screen. */
+.who-money { display: none; }
 .sheet-title { padding: 0.8rem 1.1rem 0.5rem; color: var(--soft); font-size: 0.95rem; position: sticky; left: 0; }
 .sheet-title strong { color: var(--text); margin-right: 0.6rem; }
 .register tbody td:not(.sum) { border-right: 1px solid var(--rule); min-width: 2.6rem; }
@@ -130,9 +139,8 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .rules, .why { display: grid; gap: 0; }
 .why { margin-top: 3.5rem; gap: 1.1rem; }
 .why h2 { font-size: 1.7rem; }
-.facts { display: grid; gap: 1.5rem 2.5rem; }
-.facts li { background: linear-gradient(var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) top / 100% 3px no-repeat; padding-top: 0.95rem; }
-.facts strong { display: block; font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; margin-bottom: 0.25rem; }
+.facts { border-top: 1px solid #b4c4ba; }
+.facts li { display: grid; gap: 0.2rem 2.5rem; padding-block: 1.1rem; border-bottom: 1px solid #b4c4ba; }
 .how table { border-collapse: collapse; width: 100%; background: var(--sheet); box-shadow: 0 1px 2px rgb(20 60 51 / 0.2); }
 .how th, .how td { text-align: left; vertical-align: top; padding: 0.7rem 1rem; border-bottom: 1px solid var(--rule); }
 .how thead th { font-size: 0.9rem; color: var(--soft); border-bottom-width: 2px; }
@@ -154,7 +162,8 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .status { font-weight: 600; }
 .status.running, .status.finished { color: var(--back); }
 .status.silent, .status.stopped { color: var(--red); }
-.story { background: var(--sheet); border-radius: var(--radius); box-shadow: 0 1px 2px rgb(20 60 51 / 0.2); border-left: 6px solid var(--gold); padding: 1.1rem 1.5rem 1.4rem; display: grid; gap: 1rem; }
+.story { background: var(--sheet); border-radius: var(--radius); box-shadow: 0 1px 2px rgb(20 60 51 / 0.2); padding: 1.1rem 1.5rem 1.4rem; display: grid; gap: 1.1rem; }
+.story > .steps { padding-bottom: 0.95rem; background: linear-gradient(var(--margin) 1px, transparent 1px 2px, var(--margin) 2px 3px) bottom / 100% 3px no-repeat; }
 .steps { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; font-size: 0.9rem; color: var(--soft); }
 .steps li { display: flex; align-items: center; gap: 0.45rem; }
 .steps li::before { content: ''; width: 0.8rem; height: 0.8rem; border: 1.5px solid currentColor; border-radius: 2px; }
@@ -163,6 +172,7 @@ button, .button { font: inherit; cursor: pointer; border-radius: var(--radius); 
 .steps [aria-current]::before { background: var(--gold); border-color: var(--gold); }
 .story-body { display: grid; gap: 0.7rem; justify-items: start; min-height: 10.5rem; align-content: start; }
 .story h2 { font-size: 1.55rem; }
+.story h2:focus { outline: none; }
 .role { font-weight: 600; color: var(--back); }
 .clock strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; margin-right: 0.35rem; }
 .under { display: grid; gap: 2rem 3.5rem; margin-top: 0.75rem; }
@@ -225,7 +235,7 @@ legend { padding: 0 0 0.3rem; }
 
 @media (min-width: 44rem) {
   .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .facts li { grid-template-columns: 16.5rem minmax(0, 1fr); align-items: baseline; }
   .rule { grid-template-columns: max-content minmax(0, 1fr); align-items: center; }
   .school li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) 8rem; align-items: center; }
 }
@@ -239,10 +249,14 @@ legend { padding: 0 0 0.3rem; }
   .open header { grid-column: 1 / -1; }
 }
 @media (max-width: 43.99rem) {
-  .cover nav { margin-left: -0.6rem; width: 100%; }
-  .cover nav { gap: 0; }
+  .cover nav { margin-left: -0.6rem; width: 100%; flex-wrap: wrap; gap: 0; }
   .cover nav a { padding-inline: 0.6rem; font-size: 0.95rem; }
-  .register .who { padding-inline: 0.8rem 0.6rem; max-width: 8.5rem; overflow: hidden; text-overflow: ellipsis; }
+  .register .who { padding-inline: 0.8rem 0.6rem; max-width: 9rem; }
+  .register .name { display: block; overflow: hidden; text-overflow: ellipsis; }
+  .register .who-money { display: block; font-size: 0.8rem; font-weight: 400; color: var(--soft); }
+  .who-money strong { color: var(--text); }
+  .register .sum { display: none; }
+  .register tbody th.who { padding-block: 0.4rem; }
   .story { padding-inline: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {

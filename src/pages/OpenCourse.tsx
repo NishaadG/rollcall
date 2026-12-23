@@ -1,8 +1,11 @@
 import { type FormEvent, useState } from 'react'
 import { openCourse } from '../chain/act'
+import { readClock } from '../chain/read'
+import { Doing } from '../components/Press'
 import { addPerson, usePeople } from '../lib/people'
-import { courseHref, go } from '../lib/route'
+import { courseHref, go, useTitle } from '../lib/route'
 import { type Draft, MOST_CLASSES, MOST_SEATS, mostRefused, problems, warnings } from '../lib/terms'
+import { useHere } from '../lib/useHere'
 import { count, dollars, duration, parseDollars } from '../lib/words'
 
 const DAY = 86_400
@@ -18,26 +21,28 @@ const PRESETS: { name: string; gap: Span; objection: Span; silence: Span }[] = [
 
 const seconds = ({ n, size }: Span) => (/^\d{1,6}$/.test(n.trim()) ? Number(n) * SIZES[size] : Number.NaN)
 
-export function OpenCourse() {
+/** `quick` starts with times short enough to watch, for someone coming from the guided story. */
+export function OpenCourse({ quick }: { quick: boolean }) {
+  useTitle('Open a course')
+  const here = useHere()
   const people = usePeople()
-  const mine = people.filter((p) => p.role === 'centre')
+  const mine = people.filter((p) => p.role === 'school')
   const [school, setSchool] = useState('')
   const [name, setName] = useState('')
   const [fee, setFee] = useState('20')
   const [classes, setClasses] = useState('12')
   const [seats, setSeats] = useState('10')
-  const [times, setTimes] = useState(PRESETS[0]!)
+  const [times, setTimes] = useState(PRESETS[quick ? 2 : 0]!)
   const [tried, setTried] = useState(false)
   const [doing, setDoing] = useState<string>()
   const [error, setError] = useState<string>()
 
-  const now = Math.floor(Date.now() / 1000)
   const draft: Draft = {
     name,
     fee: parseDollars(fee),
     classes: Number(classes),
     seats: Number(seats),
-    starts: now,
+    starts: 0,
     gap: seconds(times.gap),
     objection: seconds(times.objection),
     silence: seconds(times.silence),
@@ -45,7 +50,7 @@ export function OpenCourse() {
   const badTimes = [draft.gap, draft.objection, draft.silence].some(Number.isNaN)
   const wrong = [
     ...(school.trim() ? [] : ['Say who is teaching.']),
-    ...(badTimes ? ['Write each time as a whole number.'] : problems(draft, now)),
+    ...(badTimes ? ['Write each time as a whole number.'] : problems(draft, 0)),
   ]
   const warn = wrong.length === 0 ? warnings(draft) : []
 
@@ -56,10 +61,12 @@ export function OpenCourse() {
     setError(undefined)
     try {
       setDoing('Opening an account for the school')
-      const teacher = mine.find((p) => p.name === school.trim()) ?? (await addPerson(school.trim(), 'centre'))
+      const teacher = mine.find((p) => p.name === school.trim()) ?? (await addPerson(school.trim(), 'school'))
       setDoing('Writing the course on the network')
-      const { value } = await openCourse(teacher, { ...draft, name: name.trim(), fee: draft.fee })
-      go(courseHref(value))
+      // The network's own time, because the clock on this device may be wrong.
+      const starts = await readClock()
+      const { value } = await openCourse(teacher, { ...draft, starts, name: name.trim(), fee: draft.fee })
+      if (here.current) go(courseHref(value))
     } catch (e) {
       setError((e as Error).message)
       setDoing(undefined)
@@ -80,7 +87,7 @@ export function OpenCourse() {
     <form className="open" onSubmit={(event) => void submit(event)} noValidate>
       <header>
         <h1>Open a course</h1>
-        <p className="lead">You make these promises once. Nobody can change them afterwards, and that includes you.</p>
+        <p className="lead">You make these promises once. Nobody can change them afterwards, not even you.</p>
       </header>
       <div className="fields">
         <label>Who is teaching<input value={school} maxLength={40} list="schools" autoComplete="off" onChange={(e) => setSchool(e.target.value)} /></label>
@@ -134,7 +141,7 @@ export function OpenCourse() {
         )}
         <span className="press">
           <button className="main" aria-disabled={Boolean(doing)}>Open the course</button>
-          <span className="press-note" role="status">{doing && <><span className="pen" aria-hidden="true" />{doing}</>}</span>
+          <Doing>{doing}</Doing>
         </span>
         {error && <p className="error" role="alert">{error}</p>}
       </aside>

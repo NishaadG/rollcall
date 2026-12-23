@@ -6,6 +6,8 @@ describe('page addresses', () => {
     ['', { page: 'home' }],
     ['#/', { page: 'home' }],
     ['#/how', { page: 'how' }],
+    ['#/open', { page: 'open', quick: false }],
+    ['#/open/quick', { page: 'open', quick: true }],
     [courseHref(12), { page: 'course', id: 12 }],
     ['#/course', { page: 'lost' }],
     ['#/course/-1', { page: 'lost' }],

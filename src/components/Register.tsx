@@ -51,21 +51,24 @@ export function Register({ course, seats, now, nameOf, caption, small }: Props) 
           <tbody>
             {rows.map(({ seat, n, row }) => {
               const left = seat.until !== undefined
+              const money = left ? (
+                <><strong>{dollars(seat.refund)}</strong> came back</>
+              ) : (
+                <><strong>{dollars(course.terms.fee * BigInt(classes - course.held))}</strong> unused</>
+              )
               return (
                 <tr key={`${n}-${seat.family}`} className={left ? 'gone' : undefined}>
-                  <th scope="row" className="who">{nameOf(seat.family) ?? short(seat.family)}</th>
+                  <th scope="row" className="who">
+                    <span className="name">{nameOf(seat.family) ?? short(seat.family)}</span>
+                    {/* On a phone the last column is off the screen, so the money moves here. Only one of the two is ever shown. */}
+                    <span className="who-money">{money}</span>
+                  </th>
                   {numbers.map((k) => (
                     <td key={k}>
                       <Box kind={row[k]!} />
                     </td>
                   ))}
-                  <td className="sum">
-                    {left ? (
-                      <><strong>{dollars(seat.refund)}</strong> came back</>
-                    ) : (
-                      <><strong>{dollars(course.terms.fee * BigInt(classes - course.held))}</strong> unused</>
-                    )}
-                  </td>
+                  <td className="sum">{money}</td>
                 </tr>
               )
             })}

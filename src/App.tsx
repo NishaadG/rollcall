@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { useRoute } from './lib/route'
+import { Boundary } from './components/Boundary'
+import { useRoute, useTitle } from './lib/route'
+import { SOURCE } from './lib/source'
 import { CoursePage } from './pages/CoursePage'
 import { Courses } from './pages/Courses'
 import { Home } from './pages/Home'
@@ -46,22 +48,30 @@ export function App() {
         </div>
       </header>
       <main id="main" ref={main} tabIndex={-1} className="wrap">
-        {route.page === 'home' && <Home />}
-        {route.page === 'courses' && <Courses />}
-        {route.page === 'open' && <OpenCourse />}
-        {route.page === 'how' && <How />}
-        {route.page === 'course' && <CoursePage key={route.id} id={route.id} />}
-        {route.page === 'lost' && (
-          <section className="plain">
-            <h1>That page is not in the book</h1>
-            <p>The address may be mistyped. <a href="#/courses">See every course</a> or <a href="#/">start from the beginning</a>.</p>
-          </section>
-        )}
+        <Boundary key={place}>
+          {route.page === 'home' && <Home />}
+          {route.page === 'courses' && <Courses />}
+          {route.page === 'open' && <OpenCourse quick={route.quick} />}
+          {route.page === 'how' && <How />}
+          {route.page === 'course' && <CoursePage id={route.id} />}
+          {route.page === 'lost' && <Lost />}
+        </Boundary>
       </main>
       <footer className="wrap foot">
         <p>Runs on Stellar’s public test network. The money here is play money, worth nothing.</p>
         <p>No sign-up and no wallet. Test accounts are made in your browser.</p>
+        <p><a href={SOURCE} target="_blank" rel="noreferrer">The code is public</a></p>
       </footer>
     </>
+  )
+}
+
+function Lost() {
+  useTitle('Page not found')
+  return (
+    <section className="plain">
+      <h1>That page is not in the book</h1>
+      <p>The address may be mistyped. <a href="#/courses">See every course</a> or <a href="#/">start from the beginning</a>.</p>
+    </section>
   )
 }

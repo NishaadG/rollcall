@@ -1,5 +1,7 @@
 import type { Course, Seat } from '../chain/read'
 
+export type Seats = (Seat | undefined)[]
+
 /**
  * What one box in the register says about one class for one family.
  *
@@ -46,6 +48,30 @@ export function boxes(course: Course, seat: Seat, now: number): Box[] {
     return n >= firstOpen ? 'pencil' : 'ink'
   })
 }
+
+/** The seats that have a family in them now, with their numbers. */
+export const takenSeats = (seats: Seats): { seat: Seat; n: number }[] =>
+  seats.flatMap((seat, n) => (seat && seat.until === undefined ? [{ seat, n }] : []))
+
+/** The first seat a new family could take, or undefined when the course is full. */
+export function freeSeat(course: Course, seats: Seats): number | undefined {
+  const taken = new Set(takenSeats(seats).map(({ n }) => n))
+  return Array.from({ length: course.terms.seats }, (_, n) => n).find((n) => !taken.has(n))
+}
+
+/**
+ * The classes this family can still object to that another family has already said did not happen, numbered from 1.
+ * It is the best reason a family has to look now.
+ */
+export function objectedByOthers(course: Course, seats: Seats, mine: Seat, now: number): number[] {
+  const firstOpen = course.held - canRefuse(course, mine, now)
+  const said = new Set(
+    seats.flatMap((seat) => (seat?.until === undefined ? [] : range(seat.until - seat.not_held, seat.until))),
+  )
+  return range(firstOpen, course.held).filter((n) => said.has(n)).map((n) => n + 1)
+}
+
+const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i)
 
 /** How many of the latest classes this family can still say did not happen. */
 export function canRefuse(course: Course, seat: Seat, now: number): number {

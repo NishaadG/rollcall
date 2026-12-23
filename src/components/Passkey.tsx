@@ -6,9 +6,6 @@ import { dollars } from '../lib/words'
 import { Press } from './Press'
 import type { Action } from './useAction'
 
-/** Shown while a passkey's payment or refund is under way. */
-export const APPROVE = 'Approve it with your passkey. Then it takes about 10 seconds'
-
 export type Way = 'quick' | 'passkey'
 
 const WAYS: { way: Way; name: string; means: string }[] = [
@@ -41,11 +38,13 @@ export function FindSeat({ seats, action }: { seats: CourseState['seats']; actio
 
   const seatOf = (address?: string) => seats.find((seat) => seat && seat.family === address)
   const find = async () => {
-    const { address } = await findFamily(name.trim())
+    const family = await findFamily(name.trim())
+    const { address } = family
     const seat = seatOf(address)
     // The seat's own buttons appear above, so there is nothing more to say here.
     if (seat && seat.until === undefined) setAsked(false)
     setFound(address)
+    return family
   }
   const ended = seatOf(found)
   return (
@@ -57,7 +56,7 @@ export function FindSeat({ seats, action }: { seats: CourseState['seats']; actio
         <input value={name} maxLength={24} autoComplete="off" onChange={(e) => setName(e.target.value)} />
       </label>
       <Press action={action} name="find" doing="Looking for your account" onPress={() => action.run('find', find)}>Find it with my passkey</Press>
-      {found && !action.busy && !action.error && (
+      {found && !action.busy && !action.trouble && (
         <p role="status">
           {ended
             ? `Your passkey works. Your seat here has ended, and ${dollars(ended.refund)} went back to your account.`

@@ -1,23 +1,27 @@
 import { useState } from 'react'
 import { MONEY_ID } from '../chain/network'
+import type { CourseState } from '../chain/read'
 import { Actions } from '../components/Actions'
 import { History } from '../components/History'
 import { MoneyBar } from '../components/MoneyBar'
 import { Register } from '../components/Register'
-import { StoryCard } from '../components/StoryCard'
+import { castOf, StoryCard } from '../components/StoryCard'
 import { useAction } from '../components/useAction'
 import { nameOf, usePeople } from '../lib/people'
 import { phase, silentAfter } from '../lib/register'
+import { useTitle } from '../lib/route'
+import { savedSteps } from '../lib/saved'
 import { loadStory } from '../lib/story'
 import { useCourse, useNow } from '../lib/useCourse'
 import { count, countdown, dollars, duration, short } from '../lib/words'
 
 export function CoursePage({ id }: { id: number }) {
-  const { state, history, error, refresh } = useCourse(id)
+  const { state, history, historyError, error, lost, refresh } = useCourse(id)
   const clock = useNow(state?.now)
   const people = usePeople()
   const action = useAction(refresh)
   const [story] = useState(() => loadStory(id))
+  useTitle(state ? `${state.course.terms.name}, course ${id}` : `Course ${id}`)
 
   if (!state) {
     return (
@@ -31,14 +35,6 @@ export function CoursePage({ id }: { id: number }) {
 
   const { course, seats, now } = state
   const { terms } = course
-  const guide = story && people.some((p) => p.address === story.you) ? story : undefined
-  const now_ = phase(course, now)
-  const status = {
-    running: `Running. Without another class, it ends ${countdown(silentAfter(course) + 1 - clock)}`,
-    silent: 'Over. The school went silent',
-    stopped: 'Over. The school ended it early',
-    finished: 'Finished. Every class was marked as held',
-  }[now_]
 
   if (terms.token !== MONEY_ID) {
     return (
@@ -49,42 +45,56 @@ export function CoursePage({ id }: { id: number }) {
     )
   }
 
+  const cast = story && castOf(story, people)
+  const actions = <Actions {...{ state, clock, people, action }} />
   return (
     <article className="course">
       <header className="title">
         <h1>{terms.name}</h1>
         <p>
-          {nameOf(terms.centre) ?? `School ${short(terms.centre)}`}. {count(terms.classes, 'class', 'classes')} at {dollars(terms.fee)} each.{' '}
-          <span className={`status ${now_}`}>{status}</span>
+          {nameOf(terms.school) ?? `School ${short(terms.school)}`}. {count(terms.classes, 'class', 'classes')} at {dollars(terms.fee)} each.{' '}
+          <Standing state={state} clock={clock} />
         </p>
       </header>
-      {guide && (
+      {lost && <p className="warn" role="status">Stellar’s test network is not answering, so this page may be a little behind. It keeps trying.</p>}
+      {story && cast && (
         <div className="top">
-          <StoryCard {...{ story: guide, state, clock, people, action }} />
+          <StoryCard {...{ story, cast, state, clock, action }} />
           <MoneyBar course={course} now={now} />
         </div>
       )}
       <Register course={course} seats={seats} now={clock} nameOf={nameOf} caption={`Register for ${terms.name}`} />
       <div className="under">
         <div>
-          {!guide && <MoneyBar course={course} now={now} />}
+          {!cast && <MoneyBar course={course} now={now} />}
           <Promises terms={terms} />
         </div>
         <div>
-          {guide ? (
+          {cast ? (
             <details>
               <summary>Every button, without the story</summary>
-              <Actions {...{ state, clock, people, action }} />
+              {actions}
             </details>
           ) : (
-            <Actions {...{ state, clock, people, action }} />
+            actions
           )}
-          <History lines={history} nameOf={nameOf} />
+          <History lines={history} error={historyError} saved={savedSteps(id)} nameOf={nameOf} />
         </div>
       </div>
-      {error && <p className="error" role="alert">{error} The register above may be a little behind.</p>}
     </article>
   )
+}
+
+/** Whether classes can still be held, and if not, why. */
+function Standing({ state: { course, now }, clock }: { state: CourseState; clock: number }) {
+  const standing = phase(course, now)
+  const says = {
+    running: `Running. Without another class, it ends ${countdown(silentAfter(course) + 1 - clock)}`,
+    silent: 'Over. The school went silent',
+    stopped: 'Over. The school ended it early',
+    finished: 'Finished. Every class was marked as held',
+  }[standing]
+  return <span className={`status ${standing}`}>{says}</span>
 }
 
 function Promises({ terms }: { terms: { gap: bigint; objection: bigint; silence: bigint } }) {
@@ -96,7 +106,7 @@ function Promises({ terms }: { terms: { gap: bigint; objection: bigint; silence:
         <li>Families have {duration(Number(terms.objection))} to say that a class did not happen.</li>
         <li>After {duration(Number(terms.silence))} without a class, the course is over and unused money goes back.</li>
       </ul>
-      <p className="small">These were fixed when the course opened. Nobody can change them, not even the school or us.</p>
+      <p className="small">Fixed when the course opened.</p>
     </section>
   )
 }

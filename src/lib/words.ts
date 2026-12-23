@@ -11,11 +11,14 @@ export function dollars(amount: bigint): string {
   return `${sign}$${whole}${rest ? `.${String(rest).padStart(2, '0')}` : ''}`
 }
 
-/** Reads what someone typed, such as `20` or `12.50`. Undefined when it is not an amount of money. */
+/**
+ * Reads what someone typed, such as `20`, `12.50` or `1,250`. Undefined when it is not clearly an amount of money. Many
+ * people write 12,50 for twelve and a half, so a comma only counts where it separates thousands.
+ */
 export function parseDollars(text: string): bigint | undefined {
-  const match = /^\$?\s*(\d{1,9})(?:\.(\d{1,2}))?$/.exec(text.replaceAll(',', '').trim())
+  const match = /^\$?\s*(\d{1,3}(?:,\d{3}){1,2}|\d{1,9})(?:\.(\d{1,2}))?$/.exec(text.trim())
   if (!match) return undefined
-  return (BigInt(match[1]!) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))) * (UNIT / 100n)
+  return (BigInt(match[1]!.replaceAll(',', '')) * 100n + BigInt((match[2] ?? '').padEnd(2, '0'))) * (UNIT / 100n)
 }
 
 const UNITS = [
@@ -45,3 +48,7 @@ export const count = (n: number, one: string, many = `${one}s`): string => `${n}
 
 /** `GC2U…VVJP` */
 export const short = (address: string): string => `${address.slice(0, 4)}…${address.slice(-4)}`
+
+/** `3`, `3 and 4` or `3, 4 and 5` */
+export const listed = (items: (string | number)[]): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`

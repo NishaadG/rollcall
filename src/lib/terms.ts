@@ -25,7 +25,7 @@ export function problems(t: Draft, now: number): string[] {
   const whole = (n: number, most: number) => Number.isInteger(n) && n >= 1 && n <= most
   return [
     nameLength === 0 && 'Give the course a name.',
-    nameLength > 80 && 'Use a shorter name, up to 80 characters.',
+    nameLength > 80 && 'Use a shorter name. There is room for 80 plain letters, and for fewer in scripts such as Hindi or Chinese.',
     (t.fee === undefined || t.fee <= 0n || t.fee > LARGEST_FEE) && 'Set the fee for one class, such as 20 or 12.50.',
     !whole(t.classes, MOST_CLASSES) && `A course has 1 to ${MOST_CLASSES} classes.`,
     t.fee !== undefined &&

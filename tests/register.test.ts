@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Course, Seat } from '../src/chain/read'
-import { boxes, canRefuse, openMarks, phase, whereMoneyIs, wouldReturn } from '../src/lib/register'
+import { boxes, canRefuse, freeSeat, objectedByOthers, openMarks, phase, takenSeats, whereMoneyIs, wouldReturn } from '../src/lib/register'
 
 const FEE = 200_000_000n
 
 const course = (change: Partial<Course> = {}, terms: Partial<Course['terms']> = {}): Course => ({
   terms: {
-    centre: 'C', name: 'Piano', token: 'T', fee: FEE, classes: 8, seats: 4,
+    school: 'C', name: 'Piano', token: 'T', fee: FEE, classes: 8, seats: 4,
     starts: 100n, gap: 10n, objection: 40n, silence: 90n, ...terms,
   },
-  held: 0, last: 100n, seats: 0, pending: [], earned: 0n, collected: 0n, disputed: 0, stopped: false, ...change,
+  held: 0, last: 100n, seats: 0, pending: [], earned: 0n, collected: 0n, disputed: 0, removed: 0, stopped: false, ...change,
 })
 const seat = (change: Partial<Seat> = {}): Seat => ({ family: 'F', from: 0, until: undefined, not_held: 0, refund: 0n, ...change })
 const line = (...args: Parameters<typeof boxes>) =>
@@ -63,5 +63,35 @@ describe('money', () => {
   it('returns every class that was not held, plus the refused ones', () => {
     expect(wouldReturn(course({ held: 3 }))).toBe(5n * FEE)
     expect(wouldReturn(course({ held: 3 }), 2)).toBe(7n * FEE)
+  })
+})
+
+describe('seats', () => {
+  const left = seat({ until: 2 })
+  it('counts a seat as free again once its family has left', () => {
+    expect(takenSeats([seat(), left, undefined, seat()]).map(({ n }) => n)).toEqual([0, 3])
+    expect(freeSeat(course(), [seat(), left, undefined, seat()])).toBe(1)
+    expect(freeSeat(course(), [seat(), seat()])).toBe(2)
+    expect(freeSeat(course(), [seat(), seat(), seat(), seat()])).toBeUndefined()
+  })
+})
+
+describe('classes another family objected to', () => {
+  const c = course({ held: 4, last: 140n, pending: [{ at: 130n, seats: 2 }, { at: 140n, seats: 1 }] })
+  const said = (until: number, not_held: number) => seat({ until, not_held })
+
+  it('names the ones this family can still object to as well', () => {
+    expect(objectedByOthers(c, [seat(), said(4, 1)], seat(), 145)).toEqual([4])
+    expect(objectedByOthers(c, [seat(), said(4, 2), said(3, 1)], seat(), 145)).toEqual([3, 4])
+  })
+  it('leaves out the ones that are final by now', () => {
+    expect(objectedByOthers(c, [seat(), said(4, 2)], seat(), 172)).toEqual([4])
+    expect(objectedByOthers(c, [seat(), said(4, 2)], seat(), 180)).toEqual([])
+  })
+  it('does not count a family that only left, or one the school removed', () => {
+    expect(objectedByOthers(c, [seat(), said(4, 0), said(2, 0)], seat(), 145)).toEqual([])
+  })
+  it('leaves out classes from before this family joined', () => {
+    expect(objectedByOthers(c, [seat({ from: 3 }), said(4, 2)], seat({ from: 3 }), 145)).toEqual([4])
   })
 })

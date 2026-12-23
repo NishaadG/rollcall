@@ -15,32 +15,49 @@ function sentence(line: Happened, nameOf: Name): string {
         ? `${who(line.family)}: said ${count(line.notHeld, 'class', 'classes')} did not happen, and got ${dollars(line.amount)} back`
         : `${who(line.family)}: got ${dollars(line.amount)} back`
     case 'removed': return `The school ended the seat in row ${line.seat + 1}`
+    case 'owed': return `${who(line.family)}: ${dollars(line.amount)} could not be paid out, so it waits in the contract for them`
+    case 'claimed': return `${who(line.family)}: got the ${dollars(line.amount)} that was waiting`
     case 'stopped': return 'The school ended the course'
     case 'collected': return `The school collected ${dollars(line.amount)}`
   }
 }
 
+interface Props {
+  lines: Happened[]
+  /** Why the list could not be read. */
+  error?: string
+  /** What was written down at the time, for when the network has dropped the details. */
+  saved: { what: string; hash: string }[]
+  nameOf: Name
+}
+
 /** Everything that happened, read from the network rather than from this site, with a link to check each line. */
-export function History({ lines, nameOf }: { lines: Happened[]; nameOf: Name }) {
+export function History({ lines, error, saved, nameOf }: Props) {
+  const shown = lines.length > 0
+    ? lines.map((line) => ({ key: line.id, says: sentence(line, nameOf), hash: line.hash }))
+    : saved.map(({ what, hash }) => ({ key: hash, says: what, hash })).toReversed()
   return (
     <section className="history" aria-labelledby="history-title">
       <h2 id="history-title">On the record</h2>
-      {lines.length === 0 ? (
-        <p className="lead">Nothing to show. A new step takes a few seconds to appear, and the network drops the details after about a week.</p>
-      ) : (
+      {error && <p className="warn">The newest steps may be missing. {error}</p>}
+      {lines.length === 0 && saved.length > 0 && <p className="lead">The network drops these details after about a week, so they were saved when the course ran.</p>}
+      {shown.length > 0 ? (
         <ol>
-          {lines.map((line, i) => (
-            <li key={`${line.hash}-${line.kind}-${i}`}>
-              <span>{sentence(line, nameOf)}</span>
-              <a href={txLink(line.hash)} target="_blank" rel="noreferrer">
-                See proof<span className="sr"> of “{sentence(line, nameOf)}” (opens stellar.expert)</span>
+          {shown.map(({ key, says, hash }) => (
+            <li key={key}>
+              <span>{says}</span>
+              <a href={txLink(hash)} target="_blank" rel="noreferrer">
+                See proof<span className="sr"> of “{says}” (opens stellar.expert)</span>
               </a>
             </li>
           ))}
         </ol>
+      ) : (
+        !error && <p className="lead">Nothing to show. A new step takes a few seconds to appear, and the network drops the details after about a week.</p>
       )}
       <p className="small">
-        Every line comes from <a href={contractLink(ROLLCALL_ID)} target="_blank" rel="noreferrer">the contract on stellar.expert</a>. Names are only in your browser. The network sees account numbers.
+        Every line is a transaction with <a href={contractLink(ROLLCALL_ID)} target="_blank" rel="noreferrer">the contract, here on stellar.expert</a>.
+        Names stay in your browser. The network sees account numbers.
       </p>
     </section>
   )

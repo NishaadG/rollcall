@@ -4,11 +4,11 @@ import { dollars, parseDollars } from '../lib/words'
 import { Register } from './Register'
 
 const FEE = parseDollars('20')!
-const NAMES: Record<string, string> = { a: 'Ada', b: 'Ben', c: 'Cleo' }
+const NAMES: Record<string, string> = { a: 'Your child', b: 'Ben', c: 'Cleo' }
 
 const course = (held: number, change: Partial<Course> = {}): Course => ({
-  terms: { centre: '', name: 'Piano for beginners', token: '', fee: FEE, classes: 8, seats: 3, starts: 0n, gap: 1n, objection: 10n, silence: 99n },
-  held, last: 0n, seats: 3, pending: [], earned: 0n, collected: 0n, disputed: 0, stopped: false, ...change,
+  terms: { school: '', name: 'Piano for beginners', token: '', fee: FEE, classes: 8, seats: 3, starts: 0n, gap: 1n, objection: 10n, silence: 99n },
+  held, last: 0n, seats: 3, pending: [], earned: 0n, collected: 0n, disputed: 0, removed: 0, stopped: false, ...change,
 })
 const family = (key: string, change: Partial<Seat> = {}): Seat => ({ family: key, from: 0, until: undefined, not_held: 0, refund: 0n, ...change })
 const all = ['a', 'b', 'c']
