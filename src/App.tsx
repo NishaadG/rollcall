@@ -60,7 +60,7 @@ export function App() {
       </main>
       <footer className="wrap foot">
         <p>Runs on Stellar’s public test network. The money here is play money, worth nothing.</p>
-        <p>No sign-up and no wallet. Test accounts are made in your browser and stay in it.</p>
+        <p>No sign-up and no wallet. Test accounts are made in your browser.</p>
       </footer>
     </>
   )

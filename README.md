@@ -75,10 +75,18 @@ Why does saying so end the seat? There is no judge here, so both sides need a re
 | **Real** | Both contracts, running on Stellar's test network. Every payment, mark and refund you make is a public transaction |
 | **Play** | The money. Anyone can take $10,000 of it for free. The Rollcall contract takes any token that follows Stellar's standard, but it has only been run with this one and, in the tests, with Stellar's built-in token |
 | **Short** | The times. Demo courses use seconds. This deployment allows gaps of 5 seconds and 30 seconds to object. One for real use needs hours and days, which are set when it is deployed |
-| **Not done** | An audit. Accounts that survive a cleared browser. Reminders to check the register. A way to pay in local money |
+| **Not done** | An audit. A way back for a family that loses its passkey. Reminders to check the register. A way to pay in local money |
 | **Not known** | Whether schools will accept it. None uses it yet |
 
-And some things it cannot do at all:
+A family can hold its seat with a passkey instead of a quick test account. Its money then sits in a [smart account](https://github.com/OpenZeppelin/stellar-contracts) that only the passkey can spend from, and the passkey alone finds it again after the browser is cleared. [`docs/passkey-proof.json`](docs/passkey-proof.json) is a run of that on the test network, with twelve attempts to get around it. What to know before trusting it:
+
+- The library behind the account was audited. The copy running on the test network and the code in this site were not.
+- There is no spare key. Delete the passkey and the money stays where it is.
+- A passkey belongs to one web address. Move the site and the seats held with it cannot be reached from the new one.
+- The passkey prompt does not say what is being approved, so a tampered page could ask for something else.
+- It has been run in Chromium with a simulated passkey, not yet on real phones or in Safari.
+
+And some things Rollcall cannot do at all:
 
 - **It cannot see a classroom.** A family that never looks pays for whatever the school marks, as fast as the terms let it mark.
 - **It cannot stop every free ride.** A family can attend, wrongly say the latest classes did not happen, and get those fees back. That account can never rejoin the course, but a new account could. The school sees who it is teaching, and can end a seat.

@@ -58,7 +58,9 @@ export function How() {
           <li>The contracts are real and running on Stellar’s public test network: <A id={ROLLCALL_ID}>Rollcall</A> and <A id={MONEY_ID}>the play money</A>.</li>
           <li>Every payment, mark and refund you make here is a real transaction with a public record.</li>
           <li>The money is play money that anyone can take for free. The contract itself takes any token that follows Stellar’s standard, which is what USDC does.</li>
-          <li>Test accounts are kept in this browser. Clear it and they are gone.</li>
+          <li>Quick test accounts are kept in this browser. Clear it and they are gone.</li>
+          <li>A seat held with a passkey can be found again after the browser is cleared. Delete the passkey and nobody can get the money out, not even us. It works only at this web address.</li>
+          <li>The passkey prompt does not say what you are approving, so you are trusting this page to ask for what it shows.</li>
           <li>Demo courses use seconds where a real one would use days. This contract allows gaps of 5 seconds and 30 seconds to object. One for real use should be deployed with far longer minimums.</li>
           <li>No school uses this yet, and nobody has audited the contract.</li>
           <li>Paying in rupees or most other local money is not solved. Turning them into digital dollars is still out of reach for many of the families who need this most.</li>
