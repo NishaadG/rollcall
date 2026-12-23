@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react'
-import type { Done } from '../chain/act'
 
 export interface Action {
   /** The name of the action under way. */
   busy?: string
   error?: string
-  run: <T>(name: string, doing: () => Promise<Done<T>>) => Promise<void>
+  run: (name: string, doing: () => Promise<unknown>) => Promise<void>
 }
 
 /** Runs one action at a time, reads the course again, and keeps the reason if it was refused. */
@@ -14,7 +13,7 @@ export function useAction(refresh: () => Promise<void>): Action {
   const [error, setError] = useState<string>()
 
   const run = useCallback(
-    async (name: string, doing: () => Promise<Done<unknown>>) => {
+    async (name: string, doing: () => Promise<unknown>) => {
       setBusy(name)
       setError(undefined)
       try {

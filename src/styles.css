@@ -183,6 +183,10 @@ input, select { font: inherit; font-weight: 400; color: var(--text); background:
 fieldset { border: 0; min-width: 0; display: grid; grid-template-columns: 5rem 1fr; gap: 0.4rem; }
 legend { padding: 0 0 0.3rem; }
 .panel input, .panel select { max-width: 20rem; }
+.ways { grid-template-columns: 1fr; gap: 0.7rem; }
+.ways label { grid-template-columns: auto 1fr; gap: 0.7rem; font-weight: 550; cursor: pointer; }
+.ways input { width: 1.2rem; min-height: 0; height: 1.2rem; margin: 0.2rem 0 0; accent-color: var(--ink); }
+.ways .small { display: block; font-weight: 400; }
 .open { display: grid; gap: 1.75rem 3.5rem; }
 .open header, .fields { display: grid; gap: 1.1rem; min-width: 0; align-content: start; }
 .open header { gap: 0.4rem; }

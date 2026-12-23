@@ -9,10 +9,12 @@ interface Props {
   /** Why it cannot be pressed yet. Shown instead of leaving a dead button unexplained. */
   wait?: string
   quiet?: boolean
+  /** What to say while it happens. */
+  doing?: string
 }
 
 /** A button that sends a transaction and says so while the network confirms it. */
-export function Press({ action, name, children, onPress, wait, quiet }: Props) {
+export function Press({ action, name, children, onPress, wait, quiet, doing = 'Writing it on the network, about 5 seconds' }: Props) {
   const mine = action.busy === name
   return (
     <span className="press">
@@ -25,7 +27,7 @@ export function Press({ action, name, children, onPress, wait, quiet }: Props) {
         {children}
       </button>
       <span className="press-note" role="status">
-        {mine ? <><span className="pen" aria-hidden="true" />Writing it on the network, about 5 seconds</> : wait}
+        {mine ? <><span className="pen" aria-hidden="true" />{doing}</> : wait}
       </span>
     </span>
   )
