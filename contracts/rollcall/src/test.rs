@@ -1,48 +1,60 @@
 extern crate std;
 
-use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
-use soroban_sdk::testutils::{Address as _, IssuerFlags, Ledger as _};
+mod events;
+mod kept;
+mod model;
+mod tokens;
+
+use soroban_sdk::testutils::{Address as _, AuthorizedFunction, EnvTestConfig, IssuerFlags, Ledger as _};
 use soroban_sdk::token::{StellarAssetClient, TokenClient};
-use soroban_sdk::{vec, Address, Env, InvokeError, String};
+use soroban_sdk::{vec, Address, Env, InvokeError, String, Symbol};
+use std::panic::catch_unwind;
 use std::vec::Vec;
 
 use crate::types::Key;
-use crate::{Error, Floors, Rollcall, RollcallClient, Terms, DAY_OF_LEDGERS, MOST_CLASSES, MOST_SEATS};
+use crate::{Course, Error, Floors, Rollcall, RollcallClient, Terms};
 
 const START: u64 = 1_800_000_000;
 const HOUR: u64 = 60 * 60;
 const DAY: u64 = 24 * HOUR;
 const FEE: i128 = 500;
-/// The longest the network keeps an entry, in ledgers.
-const MOST_LEDGERS: u32 = 3_110_400;
-/// A network may give new entries most of that from the start, which must not stop the contract asking for the rest.
-const LEAST_LEDGERS: u32 = 2_073_600;
+// The contract's limits. The site has them too, so they are written out again here: changing one has to be noticed.
+const LARGEST_FEE: i128 = 1_000_000_000_000_000;
+const MOST_CLASSES: u32 = 400;
+const MOST_SEATS: u32 = 200;
+const LONGEST: u64 = 366 * DAY;
 
 struct World<'a> {
     env: Env,
     app: RollcallClient<'a>,
     money: TokenClient<'a>,
-    centre: Address,
+    school: Address,
+}
+
+/// Without the file that the test tools otherwise write for every test.
+fn quiet_env() -> Env {
+    let env = Env::new_with_config(EnvTestConfig { capture_snapshot_at_drop: false });
+    env.mock_all_auths();
+    env.ledger().set_timestamp(START);
+    env
 }
 
 impl World<'_> {
     fn new() -> Self {
-        let env = Env::default();
-        env.mock_all_auths();
-        env.ledger().set_timestamp(START);
-        let centre = Address::generate(&env);
+        let env = quiet_env();
+        let school = Address::generate(&env);
         // A token whose issuer can freeze accounts, as the issuers of most real dollars can.
         let token = env.register_stellar_asset_contract_v2(Address::generate(&env));
         token.issuer().set_flag(IssuerFlags::RevocableFlag);
         let floors = Floors { gap: 12 * HOUR, objection: DAY };
         let app = RollcallClient::new(&env, &env.register(Rollcall, (floors,)));
-        World { money: TokenClient::new(&env, &token.address()), app, centre, env }
+        World { money: TokenClient::new(&env, &token.address()), app, school, env }
     }
 
     /// 24 daily classes of 500, two days to object, over after three quiet weeks.
     fn terms(&self) -> Terms {
         Terms {
-            centre: self.centre.clone(),
+            school: self.school.clone(),
             name: String::from_str(&self.env, "Evening Maths"),
             token: self.money.address.clone(),
             fee: FEE,
@@ -80,6 +92,16 @@ impl World<'_> {
         family
     }
 
+    /// The course exactly as it was last saved. `course` works out what has become final since then.
+    fn saved(&self, course: u32) -> Course {
+        self.env.as_contract(&self.app.address, || self.env.storage().persistent().get(&Key::Course(course)).unwrap())
+    }
+
+    /// Freezes an account, or unfreezes it.
+    fn freeze(&self, family: &Address, frozen: bool) {
+        StellarAssetClient::new(&self.env, &self.money.address).set_authorized(family, &!frozen);
+    }
+
     fn send_home(&self, course: u32, seat: u32) -> Result<i128, Error> {
         self.app.try_give_back(&course, &vec![&self.env, seat]).map(|ok| ok.unwrap()).map_err(|e| e.unwrap())
     }
@@ -94,19 +116,19 @@ impl World<'_> {
 }
 
 #[test]
-fn a_family_pays_for_the_whole_course_and_the_centre_is_paid_class_by_class() {
+fn a_family_pays_for_the_whole_course_and_the_school_is_paid_class_by_class() {
     let w = World::new();
     let course = w.app.open(&w.terms());
     let family = w.family();
     assert_eq!(w.app.join(&course, &0, &family), 24 * FEE);
     assert_eq!(w.spent(&family), 24 * FEE);
     assert_eq!(w.locked(), 24 * FEE);
-    assert_eq!(w.money.balance(&w.centre), 0);
+    assert_eq!(w.money.balance(&w.school), 0);
 
     w.days(course, 24);
     w.wait(2 * DAY);
     assert_eq!(w.app.collect(&course), 24 * FEE);
-    assert_eq!(w.money.balance(&w.centre), 24 * FEE);
+    assert_eq!(w.money.balance(&w.school), 24 * FEE);
     assert_eq!(w.locked(), 0);
 }
 
@@ -136,7 +158,7 @@ fn leaving_returns_every_unused_class_at_once() {
     assert_eq!(w.app.collect(&course), 7 * FEE);
     assert_eq!(w.locked(), 0);
     assert_eq!(w.app.try_leave(&course, &seat, &7), Err(Ok(Error::SeatEnded)));
-    assert_eq!(w.app.try_remove(&course, &seat), Err(Ok(Error::SeatEnded)));
+    assert_eq!(w.app.try_remove(&course, &seat, &family), Err(Ok(Error::SeatEnded)));
 }
 
 #[test]
@@ -167,14 +189,30 @@ fn a_class_that_never_happened_is_returned_to_the_family_who_says_so() {
     assert_eq!(w.spent(&honest), 4 * FEE);
     assert_eq!(w.app.course(&course).disputed, 1);
 
-    // The centre is still paid for the fifth class by the family that did not object.
+    // The school is still paid for the fifth class by the family that did not object.
     w.wait(2 * DAY);
     assert_eq!(w.app.collect(&course), 9 * FEE);
     assert_eq!(w.locked(), 19 * FEE);
 }
 
 #[test]
-fn a_centre_that_marks_classes_as_fast_as_it_can_gains_nothing_from_a_family_that_objects() {
+fn refusing_the_last_class_does_not_touch_the_fee_for_an_earlier_one() {
+    let w = World::new();
+    let course = w.app.open(&w.terms());
+    w.enrol(course, 0);
+    w.enrol(course, 1);
+    w.days(course, 1);
+    w.app.hold(&course);
+    // Both classes are still open. This family agrees that the first was held.
+    w.app.leave(&course, &0, &1);
+    w.wait(DAY);
+    assert_eq!(w.app.course(&course).earned, 2 * FEE);
+    w.wait(DAY);
+    assert_eq!(w.app.course(&course).earned, 3 * FEE);
+}
+
+#[test]
+fn a_school_that_marks_classes_as_fast_as_it_can_gains_nothing_from_a_family_that_objects() {
     let w = World::new();
     let course = w.app.open(&w.terms());
     let (seat, family) = (0, w.enrol(course, 0));
@@ -191,7 +229,7 @@ fn a_centre_that_marks_classes_as_fast_as_it_can_gains_nothing_from_a_family_tha
 }
 
 #[test]
-fn when_the_centre_goes_quiet_anyone_can_send_the_money_home() {
+fn when_the_school_goes_quiet_anyone_can_send_the_money_home() {
     let w = World::new();
     let course = w.app.open(&w.terms());
     let families: Vec<Address> = (0..3).map(|seat| w.enrol(course, seat)).collect();
@@ -224,7 +262,7 @@ fn a_course_that_went_quiet_cannot_be_started_again() {
 }
 
 #[test]
-fn a_centre_that_never_starts_loses_the_course_too() {
+fn a_school_that_never_starts_loses_the_course_too() {
     let w = World::new();
     let course = w.app.open(&Terms { starts: START + 5 * DAY, ..w.terms() });
     let family = w.enrol(course, 0);
@@ -299,20 +337,20 @@ fn a_finished_course_takes_no_more_classes_or_families() {
 }
 
 #[test]
-fn only_the_centre_and_the_family_can_act_for_themselves() {
+fn only_the_school_and_the_family_can_act_for_themselves() {
     let w = World::new();
     let course = w.app.open(&w.terms());
     let seat = 0;
-    w.enrol(course, seat);
+    let family = w.enrol(course, seat);
     w.days(course, 3);
     w.env.mock_auths(&[]);
     assert!(w.app.try_open(&w.terms()).is_err());
-    assert!(w.app.try_join(&course, &1, &w.centre).is_err());
+    assert!(w.app.try_join(&course, &1, &w.school).is_err());
     assert!(w.app.try_hold(&course).is_err());
     assert!(w.app.try_collect(&course).is_err());
     assert!(w.app.try_stop(&course).is_err());
     assert!(w.app.try_leave(&course, &seat, &3).is_err());
-    assert!(w.app.try_remove(&course, &seat).is_err());
+    assert!(w.app.try_remove(&course, &seat, &family).is_err());
     assert_eq!(w.locked(), 24 * FEE);
 }
 
@@ -324,7 +362,7 @@ fn terms_outside_the_limits_are_refused() {
     let bad = [
         Terms { fee: 0, ..ok.clone() },
         Terms { fee: -1, ..ok.clone() },
-        Terms { fee: crate::LARGEST_FEE + 1, ..ok.clone() },
+        Terms { fee: LARGEST_FEE + 1, ..ok.clone() },
         Terms { classes: 0, ..ok.clone() },
         Terms { classes: MOST_CLASSES + 1, ..ok.clone() },
         Terms { seats: 0, ..ok.clone() },
@@ -336,9 +374,9 @@ fn terms_outside_the_limits_are_refused() {
         Terms { objection: DAY - 1, ..ok.clone() },
         // Wide enough apart that only the rule about silence can refuse it.
         Terms { gap: 10 * DAY, objection: 21 * DAY, ..ok.clone() },
-        Terms { silence: crate::LONGEST + 1, ..ok.clone() },
+        Terms { silence: LONGEST + 1, ..ok.clone() },
         Terms { silence: u64::MAX, ..ok.clone() },
-        Terms { starts: START + crate::LONGEST + 1, ..ok.clone() },
+        Terms { starts: START + LONGEST + 1, ..ok.clone() },
         Terms { starts: START - 21 * DAY, ..ok.clone() },
         Terms { gap: DAY, objection: 10 * DAY, ..ok.clone() },
     ];
@@ -347,7 +385,13 @@ fn terms_outside_the_limits_are_refused() {
     }
     assert_eq!(w.app.courses(), 0);
     assert_eq!(w.app.open(&Terms { gap: DAY, objection: 10 * DAY - 1, ..ok.clone() }), 0);
-    assert_eq!(w.app.open(&Terms { gap: 12 * HOUR, objection: DAY, ..ok }), 1);
+    assert_eq!(w.app.open(&Terms { gap: 12 * HOUR, objection: DAY, ..ok.clone() }), 1);
+    // The largest and the smallest of everything else.
+    let most = Terms { fee: LARGEST_FEE, classes: MOST_CLASSES, seats: MOST_SEATS, name: name(80), ..ok.clone() };
+    assert_eq!(w.app.open(&Terms { starts: START + LONGEST, silence: LONGEST, ..most }), 2);
+    let least = Terms { fee: 1, classes: 1, seats: 1, name: name(1), starts: START - 21 * DAY + 1, ..ok.clone() };
+    assert_eq!(w.app.open(&least), 3);
+    assert_eq!(w.app.open(&Terms { gap: 21 * DAY - 1, objection: 21 * DAY - 1, ..ok }), 4);
 }
 
 #[test]
@@ -357,7 +401,9 @@ fn numbers_that_do_not_exist_are_refused() {
     let course = w.app.open(&w.terms());
     assert_eq!(w.app.try_seat(&course, &0), Err(Ok(Error::NotFound)));
     assert_eq!(w.app.try_leave(&course, &0, &0), Err(Ok(Error::NotFound)));
-    assert_eq!(w.app.try_remove(&course, &0), Err(Ok(Error::NotFound)));
+    assert_eq!(w.app.try_remove(&course, &0, &w.school), Err(Ok(Error::NotFound)));
+    assert_eq!(w.app.try_claim(&9, &w.school), Err(Ok(Error::NotFound)));
+    assert_eq!(w.app.try_claim(&course, &w.school), Err(Ok(Error::NothingToReturn)));
     w.app.stop(&course);
     assert_eq!(w.send_home(course, 0), Err(Error::NothingToReturn));
 }
@@ -374,7 +420,7 @@ fn leaving_is_final() {
     w.app.leave(&course, &1, &0);
     // Neither can come back for the next one, whichever seat it asks for.
     for (seat, family) in [(0, &steps_out), (1, &denies), (3, &denies)] {
-        assert_eq!(w.app.try_join(&course, &seat, family), Err(Ok(Error::CannotReturn)));
+        assert_eq!(w.app.try_join(&course, &seat, family), Err(Ok(Error::AlreadyJoined)));
     }
     let another = w.app.open(&w.terms());
     assert_eq!(w.app.join(&another, &0, &denies), 24 * FEE);
@@ -386,7 +432,7 @@ fn a_class_marked_at_the_last_moment_cannot_change_what_a_family_agreed_to() {
     let course = w.app.open(&w.terms());
     let family = w.enrol(course, 0);
     w.days(course, 2);
-    // The family agrees that only class 1 was held. Before its call arrives, the centre marks class 3.
+    // The family agrees that only class 1 was held. Before its call arrives, the school marks class 3.
     w.app.hold(&course);
     assert_eq!(w.app.leave(&course, &0, &1), 23 * FEE);
     assert_eq!(w.spent(&family), FEE);
@@ -395,22 +441,156 @@ fn a_class_marked_at_the_last_moment_cannot_change_what_a_family_agreed_to() {
 }
 
 #[test]
-fn a_centre_can_end_a_seat_but_gains_nothing_by_it() {
+fn a_school_can_end_a_seat_but_gains_nothing_by_it() {
     let w = World::new();
     let course = w.app.open(&w.terms());
     let family = w.enrol(course, 0);
     w.enrol(course, 1);
     w.days(course, 5);
     // Class 5 is not final, so it goes back as well, although nobody said that it did not happen.
-    assert_eq!(w.app.remove(&course, &0), 20 * FEE);
+    assert_eq!(w.app.remove(&course, &0, &family), 20 * FEE);
     assert_eq!(w.spent(&family), 4 * FEE);
     let seat = w.app.seat(&course, &0);
-    assert_eq!((seat.until, seat.not_held), (Some(4), 0));
+    assert_eq!((seat.until, seat.not_held, seat.refund), (Some(4), 0, 20 * FEE));
     assert_eq!(w.app.course(&course).disputed, 0);
-    assert_eq!(w.app.try_join(&course, &0, &family), Err(Ok(Error::CannotReturn)));
+    assert_eq!(w.app.try_join(&course, &0, &family), Err(Ok(Error::AlreadyJoined)));
     w.wait(2 * DAY);
     assert_eq!(w.app.collect(&course), (4 + 5) * FEE);
     assert_eq!(w.locked(), 19 * FEE);
+}
+
+#[test]
+fn an_account_gets_one_seat_in_a_course_so_it_cannot_refuse_to_pay_and_stay() {
+    let w = World::new();
+    let course = w.app.open(&w.terms());
+    let family = w.enrol(course, 0);
+    w.enrol(course, 1);
+    w.app.hold(&course);
+    // With a second seat, it could now refuse class 1 on the first and still be there for class 2.
+    assert_eq!(w.app.try_join(&course, &2, &family), Err(Ok(Error::AlreadyJoined)));
+    assert_eq!(w.spent(&family), 24 * FEE);
+    assert_eq!(w.app.course(&course).seats, 2);
+}
+
+#[test]
+fn a_school_cannot_rewrite_how_a_course_ended() {
+    let w = World::new();
+    let (silent, finished) = (w.app.open(&w.terms()), w.app.open(&Terms { classes: 1, ..w.terms() }));
+    for course in [silent, finished] {
+        w.enrol(course, 0);
+        w.app.hold(&course);
+    }
+    w.wait(21 * DAY);
+    assert_eq!(w.app.try_stop(&finished), Err(Ok(Error::CourseOver)));
+    w.wait(1);
+    assert_eq!(w.app.try_stop(&silent), Err(Ok(Error::CourseOver)));
+    assert!(!w.app.course(&silent).stopped && !w.app.course(&finished).stopped);
+    // At the last second before that, it still could.
+    let running = w.app.open(&Terms { starts: START + 21 * DAY, ..w.terms() });
+    w.wait(21 * DAY - 1);
+    w.app.stop(&running);
+    assert!(w.app.course(&running).stopped);
+}
+
+#[test]
+fn a_school_ends_the_seat_of_the_family_it_means_and_nobody_else() {
+    let w = World::new();
+    let course = w.app.open(&w.terms());
+    let meant = w.enrol(course, 0);
+    // Before the school's call arrives, that family leaves and another one takes the seat.
+    w.app.leave(&course, &0, &0);
+    let next = w.enrol(course, 0);
+    assert_eq!(w.app.try_remove(&course, &0, &meant), Err(Ok(Error::SeatEnded)));
+    assert_eq!((w.app.course(&course).seats, w.app.course(&course).removed), (1, 0));
+    assert_eq!((w.app.seat(&course, &0).until, w.spent(&next)), (None, 24 * FEE));
+}
+
+#[test]
+fn a_family_whose_account_refuses_money_can_still_be_removed_and_claims_it_later() {
+    let w = World::new();
+    let course = w.app.open(&w.terms());
+    let family = w.enrol(course, 0);
+    w.enrol(course, 1);
+    w.days(course, 5);
+    w.freeze(&family, true);
+    // Four classes are final. The rest is its own, but cannot be paid now.
+    assert_eq!(w.app.remove(&course, &0, &family), 20 * FEE);
+    assert_eq!((w.spent(&family), w.app.seat(&course, &0).until), (24 * FEE, Some(4)));
+    assert_eq!((w.app.course(&course).seats, w.app.course(&course).removed), (1, 1));
+    assert_eq!(w.app.try_claim(&course, &family), Err(Ok(Error::TokenRefused)));
+
+    // Someone else takes the seat, and the school collects. Neither touches what is kept for the family.
+    let next = w.enrol(course, 0);
+    w.wait(2 * DAY);
+    assert_eq!(w.app.collect(&course), (4 + 5) * FEE);
+    assert_eq!(w.locked(), (20 + 19 + 19) * FEE);
+
+    // Once its account takes money again, a stranger can send it.
+    w.freeze(&family, false);
+    w.env.mock_auths(&[]);
+    assert_eq!(w.app.try_claim(&course, &next), Err(Ok(Error::NothingToReturn)));
+    assert_eq!(w.app.claim(&course, &family), 20 * FEE);
+    assert_eq!((w.spent(&family), w.spent(&next)), (4 * FEE, 19 * FEE));
+    assert_eq!(w.app.try_claim(&course, &family), Err(Ok(Error::NothingToReturn)));
+    assert_eq!(w.locked(), (19 + 19) * FEE);
+}
+
+#[test]
+fn the_record_counts_the_seats_a_school_ended_and_not_the_ones_families_left() {
+    let w = World::new();
+    let course = w.app.open(&w.terms());
+    let families: Vec<Address> = (0..4).map(|seat| w.enrol(course, seat)).collect();
+    w.app.hold(&course);
+    w.app.remove(&course, &0, &families[0]);
+    w.app.remove(&course, &1, &families[1]);
+    w.app.leave(&course, &2, &0);
+    assert_eq!((w.app.course(&course).removed, w.app.course(&course).disputed), (2, 1));
+}
+
+#[test]
+fn marking_a_class_first_settles_the_ones_that_became_final() {
+    let w = World::new();
+    // The longest list of open classes that any terms allow.
+    let course = w.app.open(&Terms { gap: DAY, objection: 10 * DAY - 1, ..w.terms() });
+    w.enrol(course, 0);
+    for held in 1..=24 {
+        w.app.hold(&course);
+        let saved = w.saved(course);
+        let open = held.min(10);
+        assert_eq!((saved.pending.len(), saved.earned), (open, i128::from(held - open) * FEE));
+        w.wait(DAY);
+    }
+}
+
+#[test]
+fn a_contract_with_floors_no_course_could_meet_is_refused() {
+    let deploy = |gap: u64, objection: u64| {
+        catch_unwind(|| {
+            let env = quiet_env();
+            let app = RollcallClient::new(&env, &env.register(Rollcall, (Floors { gap, objection },)));
+            assert_eq!(app.floors(), Floors { gap, objection });
+        })
+    };
+    for (gap, objection) in [(0, 1), (1, 0), (LONGEST, 1), (1, LONGEST), (u64::MAX, u64::MAX)] {
+        assert!(deploy(gap, objection).is_err(), "{gap} {objection}");
+    }
+    assert!(deploy(1, 1).is_ok());
+
+    // At the very top there is still one set of terms that fits.
+    let env = quiet_env();
+    let floors = Floors { gap: LONGEST - 1, objection: LONGEST - 1 };
+    let app = RollcallClient::new(&env, &env.register(Rollcall, (floors,)));
+    let terms = World::new().terms();
+    let terms = Terms {
+        school: Address::generate(&env),
+        name: String::from_str(&env, "Once a year"),
+        token: Address::generate(&env),
+        gap: LONGEST - 1,
+        objection: LONGEST - 1,
+        silence: LONGEST,
+        ..terms
+    };
+    assert_eq!(app.open(&terms), 0);
 }
 
 #[test]
@@ -419,15 +599,14 @@ fn a_family_whose_account_is_frozen_does_not_hold_up_the_others() {
     let course = w.app.open(&w.terms());
     let families: Vec<Address> = (0..3).map(|seat| w.enrol(course, seat)).collect();
     w.app.stop(&course);
-    let issuer = StellarAssetClient::new(&w.env, &w.money.address);
-    issuer.set_authorized(&families[1], &false);
+    w.freeze(&families[1], true);
     assert_eq!(w.app.try_leave(&course, &1, &0), Err(Ok(Error::TokenRefused)));
     assert_eq!(w.app.give_back(&course, &vec![&w.env, 0, 1, 2]), 2 * 24 * FEE);
     assert_eq!(w.app.course(&course).seats, 1);
     assert_eq!(w.send_home(course, 1), Err(Error::NothingToReturn));
     // Its money stays here until it can be paid.
     assert_eq!(w.locked(), 24 * FEE);
-    issuer.set_authorized(&families[1], &true);
+    w.freeze(&families[1], false);
     assert_eq!(w.send_home(course, 1), Ok(24 * FEE));
     assert_eq!(w.locked(), 0);
 }
@@ -460,147 +639,26 @@ fn courses_do_not_touch_each_other() {
 #[test]
 fn each_call_needs_the_right_signature() {
     let w = World::new();
-    let signer = || w.env.auths().first().unwrap().0.clone();
+    // Who signed the last call, and that they signed for exactly this call.
+    let signed = |who: &Address, call: &str| {
+        let (signer, what) = w.env.auths().first().unwrap().clone();
+        let AuthorizedFunction::Contract((_, name, _)) = what.function else { panic!() };
+        assert_eq!((&signer, name), (who, Symbol::new(&w.env, call)));
+    };
     let course = w.app.open(&w.terms());
-    assert_eq!(signer(), w.centre);
+    signed(&w.school, "open");
     let family = w.enrol(course, 0);
-    assert_eq!(signer(), family);
-    w.enrol(course, 1);
+    signed(&family, "join");
+    let other = w.enrol(course, 1);
     w.app.hold(&course);
-    assert_eq!(signer(), w.centre);
-    w.app.remove(&course, &1);
-    assert_eq!(signer(), w.centre);
+    signed(&w.school, "hold");
+    w.app.remove(&course, &1, &other);
+    signed(&w.school, "remove");
     w.app.leave(&course, &0, &1);
-    assert_eq!(signer(), family);
+    signed(&family, "leave");
     w.wait(2 * DAY);
     w.app.collect(&course);
-    assert_eq!(signer(), w.centre);
+    signed(&w.school, "collect");
     w.app.stop(&course);
-    assert_eq!(signer(), w.centre);
-}
-
-#[test]
-fn records_are_kept_as_long_as_the_network_allows_and_money_outlives_them() {
-    let w = World::new();
-    let most = MOST_LEDGERS;
-    w.env.ledger().with_mut(|l| {
-        l.min_persistent_entry_ttl = LEAST_LEDGERS;
-        l.max_entry_ttl = most;
-    });
-    let course = w.app.open(&w.terms());
-    let family = w.enrol(course, 0);
-    let left = |key: Key| w.env.as_contract(&w.app.address, || w.env.storage().persistent().get_ttl(&key));
-    let contract_left = || w.env.as_contract(&w.app.address, || w.env.storage().instance().get_ttl());
-    for ledgers in [left(Key::Course(course)), left(Key::Seat(course, 0)), contract_left()] {
-        assert!(ledgers >= most - DAY_OF_LEDGERS, "{ledgers}");
-    }
-    // Everything has run out, and the family still gets its money.
-    w.env.ledger().with_mut(|l| l.sequence_number += most + 1);
-    assert_eq!(w.app.leave(&course, &0, &0), 24 * FEE);
-    assert_eq!(w.spent(&family), 0);
-}
-
-/// What each seat should cost, worked out the slow way: one entry for every class it sat through.
-struct Expected {
-    seat: u32,
-    family: Address,
-    paid: i128,
-    classes: Vec<u64>,
-    ended: bool,
-}
-
-/// Plays 60 random courses of 60 steps each and compares every balance with a separate model after every step.
-#[test]
-fn no_order_of_events_loses_or_creates_money() {
-    for seed in 1..=60u64 {
-        let mut x = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let mut roll = |n: u64| {
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            x % n
-        };
-        let w = World::new();
-        let t = Terms { classes: 1 + roll(12) as u32, seats: 1 + roll(4) as u32, ..w.terms() };
-        let course = w.app.open(&t);
-        let mut seats: Vec<Expected> = Vec::new();
-        let (mut held, mut collected) = (0u32, 0i128);
-
-        for _ in 0..60 {
-            let now = w.env.ledger().timestamp();
-            match roll(9) {
-                0 | 1 => {
-                    let (family, seat) = (w.family(), roll(u64::from(t.seats)) as u32);
-                    let taken = seats.iter().any(|s| s.seat == seat && !s.ended);
-                    if w.app.try_join(&course, &seat, &family).is_ok() {
-                        assert!(!taken, "seed {seed}");
-                        let paid = i128::from(t.classes - held) * FEE;
-                        assert_eq!(w.spent(&family), paid);
-                        seats.push(Expected { seat, family, paid, classes: Vec::new(), ended: false });
-                    }
-                }
-                2..=4 => {
-                    if w.app.try_hold(&course).is_ok() {
-                        held += 1;
-                        seats.iter_mut().filter(|s| !s.ended).for_each(|s| s.classes.push(now));
-                    }
-                }
-                5 if !seats.is_empty() => {
-                    let i = roll(seats.len() as u64) as usize;
-                    let not_held = roll(4) as usize;
-                    // The family that had the seat last is the one the contract answers to.
-                    if seats[i + 1..].iter().any(|s| s.seat == seats[i].seat) {
-                        continue;
-                    }
-                    let s = &mut seats[i];
-                    let open = s.classes.iter().filter(|at| now < **at + t.objection).count();
-                    let allowed = !s.ended && not_held.min(held as usize) <= open;
-                    let left = w.app.try_leave(&course, &s.seat, &(held.saturating_sub(not_held as u32)));
-                    assert_eq!(left.is_ok(), allowed, "seed {seed}");
-                    if allowed {
-                        s.classes.truncate(s.classes.len() - not_held.min(held as usize));
-                        s.ended = true;
-                    }
-                }
-                6 if !seats.is_empty() => {
-                    let mut numbers = vec![&w.env];
-                    seats.iter().for_each(|s| numbers.push_back(s.seat));
-                    if w.app.try_give_back(&course, &numbers).is_ok() {
-                        seats.iter_mut().for_each(|s| s.ended = true);
-                    }
-                }
-                7 if !seats.is_empty() => {
-                    let i = roll(seats.len() as u64) as usize;
-                    if w.app.try_remove(&course, &seats[i].seat).is_ok() {
-                        let number = seats[i].seat;
-                        let s = seats.iter_mut().find(|s| s.seat == number && !s.ended).unwrap();
-                        s.classes.retain(|at| now >= at + t.objection);
-                        s.ended = true;
-                    }
-                }
-                _ => {
-                    if let Ok(Ok(amount)) = w.app.try_collect(&course) {
-                        collected += amount;
-                    }
-                }
-            }
-            if roll(40) == 0 {
-                let _ = w.app.try_stop(&course);
-            }
-            w.wait([HOUR, 20 * HOUR, DAY, 2 * DAY, 22 * DAY][[0, 1, 1, 2, 2, 2, 3, 3, 2, 1, 0, 4][roll(12) as usize]]);
-
-            let now = w.env.ledger().timestamp();
-            let mut owed = 0;
-            for s in &seats {
-                let used = s.classes.len() as i128 * FEE;
-                let still_paid = if s.ended { used } else { s.paid };
-                assert_eq!(w.spent(&s.family), still_paid, "seed {seed}");
-                owed += still_paid;
-            }
-            let settled: usize = seats.iter().flat_map(|s| &s.classes).filter(|at| now >= **at + t.objection).count();
-            assert_eq!(w.app.course(&course).earned + collected, settled as i128 * FEE, "seed {seed}");
-            assert_eq!(w.money.balance(&w.centre), collected, "seed {seed}");
-            assert_eq!(w.locked(), owed - collected, "seed {seed}");
-        }
-    }
+    signed(&w.school, "stop");
 }

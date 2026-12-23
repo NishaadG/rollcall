@@ -8,31 +8,31 @@ use soroban_sdk::{contracterror, contractevent, contracttype, Address, String, V
 pub enum Error {
     /// There is no course or seat with that number.
     NotFound = 101,
-    /// The terms are outside what the contract accepts.
+    /// The terms, or the shortest times given when deploying, are outside what the contract accepts.
     BadTerms = 102,
     /// The course was stopped, has gone silent, or has held all its classes.
     CourseOver = 103,
     /// The seat is taken.
     SeatTaken = 104,
-    /// This family left the course before, and leaving is final.
-    CannotReturn = 105,
+    /// This account has already had a seat in this course. Each account gets one, once.
+    AlreadyJoined = 105,
     /// The next class cannot be marked yet.
     TooSoon = 106,
     /// A class with nobody enrolled cannot be marked.
     NobodyEnrolled = 107,
-    /// The seat was already given up.
+    /// The seat was already given up, or another family has it now.
     SeatEnded = 108,
     /// The time to object to one of those classes has passed.
     TooLateToObject = 109,
-    /// The course is still running, so only the family or the centre can end a seat.
+    /// The course is still running, so only the family or the school can end a seat.
     StillRunning = 110,
     /// The last classes can still be objected to, so the family has to act first.
     FamilyCanStillObject = 111,
     /// No class has got past its objection time since the last collection.
     NothingToCollect = 112,
-    /// None of those seats has money that can be sent back now.
+    /// There is no money that can be sent back now.
     NothingToReturn = 113,
-    /// The token would not pay this family, for example because its issuer froze the account.
+    /// The token would not move the exact amount, for example because an account is frozen or it keeps a part itself.
     TokenRefused = 114,
 }
 
@@ -40,17 +40,17 @@ pub enum Error {
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Floors {
-    /// Between two classes, so that a centre cannot mark a whole course in one afternoon.
+    /// Between two classes, so that a school cannot mark a whole course in one afternoon.
     pub gap: u64,
     /// To object to a class, so that a family has a real chance to.
     pub objection: u64,
 }
 
-/// What a centre promises when it opens a course. Times are in seconds.
+/// What a school promises when it opens a course. Times are in seconds.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Terms {
-    pub centre: Address,
+    pub school: Address,
     pub name: String,
     /// The token fees are paid in.
     pub token: Address,
@@ -61,7 +61,7 @@ pub struct Terms {
     pub seats: u32,
     /// When the first class can be marked.
     pub starts: u64,
-    /// The shortest time between two classes. The closer to the real timetable, the slower a dishonest centre is.
+    /// The shortest time between two classes. The closer to the real timetable, the slower a dishonest school is.
     pub gap: u64,
     /// How long a family can say that a marked class did not happen.
     pub objection: u64,
@@ -74,7 +74,7 @@ pub struct Terms {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Mark {
     pub at: u64,
-    /// How many seats the centre is paid for.
+    /// How many seats the school is paid for.
     pub seats: u32,
 }
 
@@ -89,12 +89,14 @@ pub struct Course {
     /// Seats taken now.
     pub seats: u32,
     pub pending: Vec<Mark>,
-    /// What the centre can collect.
+    /// What the school can collect.
     pub earned: i128,
     pub collected: i128,
     /// Fees that families took back because, they said, the class did not happen.
     pub disputed: u32,
-    /// The centre ended the course early.
+    /// Seats that the school ended.
+    pub removed: u32,
+    /// The school ended the course early.
     pub stopped: bool,
 }
 
@@ -108,7 +110,7 @@ pub struct Seat {
     pub until: Option<u32>,
     /// How many of the classes up to then the family said did not happen.
     pub not_held: u32,
-    /// What the family got back.
+    /// What the family got back. If the token refused when the school ended the seat, the family can `claim` it.
     pub refund: i128,
 }
 
@@ -124,7 +126,7 @@ impl Course {
         }
     }
 
-    /// True once the centre has gone longer than it promised without a class. This cannot be undone.
+    /// True once the school has gone longer than it promised without a class. This cannot be undone.
     pub fn is_silent(&self, now: u64) -> bool {
         self.held < self.terms.classes && now > self.last.saturating_add(self.terms.silence)
     }
@@ -146,12 +148,17 @@ impl Course {
         self.terms.fee * i128::from(self.terms.classes - self.held)
     }
 
+    /// What a family gets back when its seat ends: every unused class, and the latest `unpaid` marked ones.
+    pub fn due(&self, unpaid: u32) -> i128 {
+        self.unused() + self.terms.fee * i128::from(unpaid)
+    }
+
     /// How many of the latest classes this seat can still say did not happen.
     pub fn open_to_objection(&self, seat: &Seat) -> u32 {
         self.pending.len().min(self.held - seat.from)
     }
 
-    /// Takes one seat out of the course, and out of the latest `unpaid` classes the centre would have been paid for.
+    /// Takes one seat out of the course, and out of the latest `unpaid` classes the school would have been paid for.
     pub fn release(&mut self, unpaid: u32) {
         let marks = self.pending.len();
         for i in marks - unpaid..marks {
@@ -168,8 +175,10 @@ pub enum Key {
     Courses,
     Course(u32),
     Seat(u32, u32),
-    /// Marks a family that left a course.
-    Left(u32, Address),
+    /// Set for good when an account takes a seat in a course.
+    Joined(u32, Address),
+    /// Money the token refused to pay when the school ended a seat.
+    Owed(u32, Address),
     Floors,
 }
 
@@ -178,7 +187,7 @@ pub struct CourseOpened {
     #[topic]
     pub course: u32,
     #[topic]
-    pub centre: Address,
+    pub school: Address,
     pub name: String,
 }
 
@@ -211,12 +220,33 @@ pub struct Refunded {
     pub not_held: u32,
 }
 
-/// The centre ended a seat. A `Refunded` event follows with the amount.
+/// The school ended a seat. A `Refunded` event follows with the amount, or an `Owed` one if the token refused to pay.
 #[contractevent]
 pub struct Removed {
     #[topic]
     pub course: u32,
     pub seat: u32,
+}
+
+/// The token refused to pay a family whose seat the school ended. The money stays here until someone calls `claim`.
+#[contractevent]
+pub struct Owed {
+    #[topic]
+    pub course: u32,
+    #[topic]
+    pub family: Address,
+    pub seat: u32,
+    pub amount: i128,
+}
+
+/// A family was paid what it was owed.
+#[contractevent]
+pub struct Claimed {
+    #[topic]
+    pub course: u32,
+    #[topic]
+    pub family: Address,
+    pub amount: i128,
 }
 
 #[contractevent]

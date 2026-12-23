@@ -1,8 +1,8 @@
 #![no_std]
-//! Prepaid class fees that a centre earns one class at a time.
+//! Prepaid class fees that a school earns one class at a time.
 //!
-//! A family pays for the whole course, and the money waits here. Each class the centre marks as held moves one class
-//! fee per seat towards the centre. Everything not yet used belongs to the family, who can take it back at any time.
+//! A family pays for the whole course, and the money waits here. Each class the school marks as held moves one class
+//! fee per seat towards the school. Everything not yet used belongs to the family, who can take it back at any time.
 //!
 //! This contract has no admin, no upgrade and no arbitrator, so nobody here can move that money anywhere else. The
 //! token's own rules still apply: an issuer that can freeze or claw back its token can do so here too.
@@ -12,12 +12,12 @@ mod types;
 #[cfg(test)]
 mod test;
 
-use soroban_sdk::{contract, contractimpl, token, Address, Env, Vec};
+use soroban_sdk::{contract, contractimpl, panic_with_error, token, Address, Env, IntoVal, Val, Vec};
 
 pub use types::{Course, Error, Floors, Mark, Seat, Terms};
-use types::{ClassMarked, Collected, CourseOpened, CourseStopped, Joined, Key, Refunded, Removed};
+use types::{Claimed, ClassMarked, Collected, CourseOpened, CourseStopped, Joined, Key, Owed, Refunded, Removed};
 
-/// Limits that keep every call small enough to run, whatever terms a centre picks.
+/// Limits that keep every call small enough to run, whatever terms a school picks.
 pub const MOST_CLASSES: u32 = 400;
 pub const MOST_SEATS: u32 = 200;
 pub const MOST_PENDING: u64 = 10;
@@ -35,17 +35,22 @@ impl Rollcall {
     /// Fixes the shortest times any course here may promise. A real deployment needs hours and days. The public demo
     /// uses seconds, so that a whole course fits in a few minutes.
     pub fn __constructor(env: Env, floors: Floors) {
+        // Below this range families would have no time to object. Above it, no terms could ever pass `check`.
+        let usable = 1..LONGEST;
+        if !usable.contains(&floors.gap) || !usable.contains(&floors.objection) {
+            panic_with_error!(&env, Error::BadTerms);
+        }
         env.storage().instance().set(&Key::Floors, &floors);
     }
 
     /// Publishes a course. Its terms can never change afterwards.
     pub fn open(env: Env, terms: Terms) -> Result<u32, Error> {
-        terms.centre.require_auth();
+        terms.school.require_auth();
         check(&env, &terms)?;
 
         let id: u32 = env.storage().instance().get(&Key::Courses).unwrap_or(0);
         env.storage().instance().set(&Key::Courses, &(id + 1));
-        CourseOpened { course: id, centre: terms.centre.clone(), name: terms.name.clone() }.publish(&env);
+        CourseOpened { course: id, school: terms.school.clone(), name: terms.name.clone() }.publish(&env);
         let course = Course {
             last: terms.starts,
             terms,
@@ -55,6 +60,7 @@ impl Rollcall {
             earned: 0,
             collected: 0,
             disputed: 0,
+            removed: 0,
             stopped: false,
         };
         save(&env, id, &course);
@@ -77,9 +83,10 @@ impl Rollcall {
         if load_seat(&env, course, seat).is_ok_and(|s| s.until.is_none()) {
             return Err(Error::SeatTaken);
         }
-        // Without this, a family could step out for every class and pay for none of them.
-        if env.storage().persistent().has(&Key::Left(course, family.clone())) {
-            return Err(Error::CannotReturn);
+        // Otherwise a family could step out for every class, or refuse to pay for one seat and stay on in a second.
+        let joined = Key::Joined(course, family.clone());
+        if env.storage().persistent().has(&joined) {
+            return Err(Error::AlreadyJoined);
         }
 
         let s = Seat { family: family.clone(), from: c.held, until: None, not_held: 0, refund: 0 };
@@ -87,15 +94,22 @@ impl Rollcall {
         c.seats += 1;
         save(&env, course, &c);
         save_seat(&env, course, seat, &s);
-        token::Client::new(&env, &c.terms.token).transfer(&family, env.current_contract_address(), &paid);
+        store(&env, &joined, &());
+        let (money, here) = (token::Client::new(&env, &c.terms.token), env.current_contract_address());
+        let before = money.balance(&here);
+        money.transfer(&family, &here, &paid);
+        // A token that keeps a part for itself would leave too little here, and another course would pay for that.
+        if money.balance(&here) - before != paid {
+            return Err(Error::TokenRefused);
+        }
         Joined { course, family, seat, paid }.publish(&env);
         Ok(paid)
     }
 
-    /// The centre marks one class as held. Returns how many have been held so far.
+    /// The school marks one class as held. Returns how many have been held so far.
     pub fn hold(env: Env, course: u32) -> Result<u32, Error> {
         let mut c = load(&env, course)?;
-        c.terms.centre.require_auth();
+        c.terms.school.require_auth();
         let now = env.ledger().timestamp();
         if c.is_over(now) {
             return Err(Error::CourseOver);
@@ -134,32 +148,58 @@ impl Rollcall {
             return Err(Error::TooLateToObject);
         }
         c.disputed += not_held;
-        bar(&env, course, &s.family);
-        let ended = Seat { until: Some(c.held), not_held, ..s };
-        let back = end_seat(&env, course, seat, &mut c, ended, not_held)?;
+        let ended = Seat { until: Some(c.held), not_held, refund: c.due(not_held), ..s };
+        if !refund(&env, course, seat, &c, &ended) {
+            return Err(Error::TokenRefused);
+        }
+        c.release(not_held);
+        save_seat(&env, course, seat, &ended);
         save(&env, course, &c);
-        Ok(back)
+        Ok(ended.refund)
     }
 
-    /// The centre ends a seat, for example of a family that attends and then says it was not taught.
+    /// The school ends a seat, for example of a family that attends and then says it was not taught.
     ///
-    /// The family gets back everything that is not final, including classes it could still object to. A centre can
-    /// refuse to go on teaching someone, but it cannot make money by it.
-    pub fn remove(env: Env, course: u32, seat: u32) -> Result<i128, Error> {
+    /// The family gets back everything that is not final, including classes it could still object to. A school can
+    /// refuse to go on teaching someone, but it cannot make money by it. Returns what the family is due.
+    ///
+    /// The school names the family as well as the seat, because someone else may have taken the seat a moment ago. If
+    /// the token refuses to pay, the seat ends all the same and the money waits for `claim`. Otherwise a family could
+    /// keep its seat by making its own account refuse money.
+    pub fn remove(env: Env, course: u32, seat: u32, family: Address) -> Result<i128, Error> {
         let mut c = load(&env, course)?;
-        c.terms.centre.require_auth();
+        c.terms.school.require_auth();
         let s = load_seat(&env, course, seat)?;
-        if s.until.is_some() {
+        if s.until.is_some() || s.family != family {
             return Err(Error::SeatEnded);
         }
         c.settle(env.ledger().timestamp());
         let open = c.open_to_objection(&s);
-        bar(&env, course, &s.family);
+        let ended = Seat { until: Some(c.held - open), refund: c.due(open), ..s };
         Removed { course, seat }.publish(&env);
-        let ended = Seat { until: Some(c.held - open), ..s };
-        let back = end_seat(&env, course, seat, &mut c, ended, open)?;
+        if !refund(&env, course, seat, &c, &ended) {
+            store(&env, &Key::Owed(course, family.clone()), &ended.refund);
+            Owed { course, family, seat, amount: ended.refund }.publish(&env);
+        }
+        c.removed += 1;
+        c.release(open);
+        save_seat(&env, course, seat, &ended);
         save(&env, course, &c);
-        Ok(back)
+        Ok(ended.refund)
+    }
+
+    /// Pays a family what the token refused to pay when the school ended its seat. Anyone can call this, and the money
+    /// can only go to that family.
+    pub fn claim(env: Env, course: u32, family: Address) -> Result<i128, Error> {
+        let c = load(&env, course)?;
+        let key = Key::Owed(course, family.clone());
+        let amount = env.storage().persistent().get(&key).ok_or(Error::NothingToReturn)?;
+        if !pay(&env, &c.terms.token, &family, amount) {
+            return Err(Error::TokenRefused);
+        }
+        env.storage().persistent().remove(&key);
+        Claimed { course, family, amount }.publish(&env);
+        Ok(amount)
     }
 
     /// Sends the unused money of these seats back to their families once the course has stopped or gone silent.
@@ -184,8 +224,12 @@ impl Rollcall {
             if s.until.is_some() {
                 continue;
             }
-            let ended = Seat { until: Some(c.held), ..s };
-            total += end_seat(&env, course, seat, &mut c, ended, 0).unwrap_or(0);
+            let ended = Seat { until: Some(c.held), refund: c.unused(), ..s };
+            if refund(&env, course, seat, &c, &ended) {
+                c.release(0);
+                save_seat(&env, course, seat, &ended);
+                total += ended.refund;
+            }
         }
         if c.seats == taken {
             return Err(Error::NothingToReturn);
@@ -194,11 +238,13 @@ impl Rollcall {
         Ok(total)
     }
 
-    /// The centre ends the course early. No class can be marked after this.
+    /// The school ends the course early. No class can be marked after this.
+    ///
+    /// A course that is already over stays as it is, so a school that went silent cannot rewrite that afterwards.
     pub fn stop(env: Env, course: u32) -> Result<(), Error> {
         let mut c = load(&env, course)?;
-        c.terms.centre.require_auth();
-        if c.stopped {
+        c.terms.school.require_auth();
+        if c.is_over(env.ledger().timestamp()) {
             return Err(Error::CourseOver);
         }
         c.stopped = true;
@@ -207,10 +253,10 @@ impl Rollcall {
         Ok(())
     }
 
-    /// Pays the centre for every class nobody can object to any more.
+    /// Pays the school for every class nobody can object to any more.
     pub fn collect(env: Env, course: u32) -> Result<i128, Error> {
         let mut c = load(&env, course)?;
-        c.terms.centre.require_auth();
+        c.terms.school.require_auth();
         c.settle(env.ledger().timestamp());
         let amount = c.earned;
         if amount == 0 {
@@ -219,7 +265,7 @@ impl Rollcall {
         c.earned = 0;
         c.collected += amount;
         save(&env, course, &c);
-        token::Client::new(&env, &c.terms.token).transfer(&env.current_contract_address(), &c.terms.centre, &amount);
+        token::Client::new(&env, &c.terms.token).transfer(&env.current_contract_address(), &c.terms.school, &amount);
         Collected { course, amount }.publish(&env);
         Ok(amount)
     }
@@ -257,7 +303,7 @@ fn check(env: &Env, t: &Terms) -> Result<(), Error> {
         && (1..=LONGEST_NAME).contains(&t.name.len())
         && t.starts <= now.saturating_add(LONGEST)
         && t.starts.saturating_add(t.silence) > now
-        && t.gap >= floors.gap.max(1)
+        && t.gap >= floors.gap
         && t.objection >= floors.objection
         && t.silence <= LONGEST
         // A course is only called silent after every objection has had its time, and after the next class was due.
@@ -268,32 +314,23 @@ fn check(env: &Env, t: &Terms) -> Result<(), Error> {
     if fits { Ok(()) } else { Err(Error::BadTerms) }
 }
 
-/// Pays a family for every unused class and for the latest `unpaid` marked ones, and records how its seat ended. If the
-/// token refuses, nothing changes. The caller saves the course.
-fn end_seat(env: &Env, course: u32, seat: u32, c: &mut Course, ended: Seat, unpaid: u32) -> Result<i128, Error> {
-    let amount = c.unused() + c.terms.fee * i128::from(unpaid);
-    if amount > 0 {
-        let paid = token::Client::new(env, &c.terms.token).try_transfer(
-            &env.current_contract_address(),
-            &ended.family,
-            &amount,
-        );
-        if !matches!(paid, Ok(Ok(()))) {
-            return Err(Error::TokenRefused);
-        }
+/// Pays the family of a seat that ends, and announces it. Returns false if the token refuses, and then nothing changed.
+fn refund(env: &Env, course: u32, seat: u32, c: &Course, ended: &Seat) -> bool {
+    let (family, amount) = (ended.family.clone(), ended.refund);
+    if amount > 0 && !pay(env, &c.terms.token, &family, amount) {
+        return false;
     }
-    c.release(unpaid);
-    let s = Seat { refund: amount, ..ended };
-    save_seat(env, course, seat, &s);
-    Refunded { course, family: s.family, seat, amount, not_held: s.not_held }.publish(env);
-    Ok(amount)
+    Refunded { course, family, seat, amount, not_held: ended.not_held }.publish(env);
+    true
 }
 
-/// Remembers that a family left, so that it cannot take a seat in the same course again.
-fn bar(env: &Env, course: u32, family: &Address) {
-    let key = Key::Left(course, family.clone());
-    env.storage().persistent().set(&key, &());
-    keep(env, &key);
+/// Returns false if the token refuses, and then no money moved.
+fn pay(env: &Env, token: &Address, to: &Address, amount: i128) -> bool {
+    let sent = token::Client::new(env, token).try_transfer(&env.current_contract_address(), to, &amount);
+    let Ok(answer) = sent else { return false };
+    // The standard has no answer here. A token that gives one may have moved the money, so the whole call is undone.
+    answer.unwrap();
+    true
 }
 
 fn load(env: &Env, id: u32) -> Result<Course, Error> {
@@ -305,15 +342,16 @@ fn load_seat(env: &Env, course: u32, seat: u32) -> Result<Seat, Error> {
 }
 
 fn save(env: &Env, id: u32, course: &Course) {
-    let key = Key::Course(id);
-    env.storage().persistent().set(&key, course);
-    keep(env, &key);
+    store(env, &Key::Course(id), course);
 }
 
 fn save_seat(env: &Env, course: u32, number: u32, seat: &Seat) {
-    let key = Key::Seat(course, number);
-    env.storage().persistent().set(&key, seat);
-    keep(env, &key);
+    store(env, &Key::Seat(course, number), seat);
+}
+
+fn store(env: &Env, key: &Key, value: &impl IntoVal<Env, Val>) {
+    env.storage().persistent().set(key, value);
+    keep(env, key);
 }
 
 /// Asks the network to keep an entry, and the contract itself, for as long as it allows. Doing that again within a day
