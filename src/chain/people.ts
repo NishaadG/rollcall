@@ -4,9 +4,9 @@ import { sendTestMoney } from './act'
 import { ActionError, explain } from './errors'
 import { FRIENDBOT } from './network'
 import { findPasskey, makePasskey, type Passkey } from './passkey'
-import { readBalance } from './read'
+import { accountExists, readBalance } from './read'
 
-export type Role = 'centre' | 'family' | 'visitor'
+export type Role = 'school' | 'family' | 'visitor'
 
 /** A test account that this browser can act for. The name never leaves the browser. */
 export interface Person {
@@ -31,12 +31,18 @@ export async function newPasskeyFamily(name: string): Promise<Person> {
   const { seed, ...passkey } = await makePasskey()
   const payer = Keypair.fromRawEd25519Seed(seed)
   await fund(payer.publicKey())
+  let opened = false
   try {
     const family: Person = { name, role: 'family', address: await openAccount(payer, passkey), secret: payer.secret(), passkey }
+    opened = true
     await sendTestMoney(family)
     return family
   } catch (error) {
-    throw explain(error)
+    const trouble = explain(error)
+    if (!opened && trouble.kind !== 'unknown') throw trouble
+    // Finding the account again also finishes what was left to do, so nobody has to make a second passkey.
+    const sentence = 'Your passkey was made, but its account is not ready yet. Wait a minute, then find the account again with that passkey.'
+    throw new ActionError(sentence, 'unknown', undefined, undefined, trouble.hash)
   }
 }
 
@@ -57,11 +63,20 @@ export async function findPasskeyFamily(): Promise<Omit<Person, 'name'>> {
   }
 }
 
+const TRIES = 4
+/** Friendbot waits for a ledger before it answers, so it can take its time. */
+const PATIENCE = 30_000
+
 async function fund(address: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
-    const reply = await fetch(`${FRIENDBOT}?addr=${address}`).catch(() => undefined)
+    const reply = await fetch(`${FRIENDBOT}?addr=${address}`, { signal: AbortSignal.timeout(PATIENCE) }).catch(() => undefined)
     if (reply?.ok) return
-    if (attempt === 4) throw new ActionError('The Stellar test network could not open a test account. Try again in a minute.')
+    // Friendbot refuses an account that has money already. That happens when its first answer got lost, and then all is well.
+    if (/already funded/.test((await reply?.text().catch(() => '')) ?? '')) return
+    if (await accountExists(address).catch(() => false)) return
+    if (attempt === TRIES) {
+      throw new ActionError('The Stellar test network could not open a test account. Try again in a minute.', 'unreachable')
+    }
     await new Promise((done) => setTimeout(done, 1500 * attempt))
   }
 }

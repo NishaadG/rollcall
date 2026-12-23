@@ -1,10 +1,10 @@
 import { Address, authorizeEntry, hash, Keypair, Operation, rpc, scValToNative, StrKey, xdr } from '@stellar/stellar-sdk'
 import { AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract'
-import { ActionError } from './errors'
-import { ACCOUNT_CODE, PASSKEY_CHECKER, PASSPHRASE, RPC_URL } from './network'
+import { ActionError, refusedByCode } from './errors'
+import { ACCOUNT_CODE, PASSKEY_CHECKER, PASSPHRASE, RPC_URL, server } from './network'
 import { type Approval, approveWith, type Passkey } from './passkey'
 
-const network = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL }
+const network = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, server }
 const unhex = (text: string) => xdr.decodeBytes(text, 'hex')
 
 /** A contract's struct: its fields by name, in the order the network insists on. */
@@ -57,9 +57,9 @@ export async function openAccount(opener: Keypair, passkey: Passkey): Promise<st
       parseResultXdr: scValToNative,
     },
   )
-  const { result } = await tx.signAndSend()
-  if (result !== accountAddress(opener.publicKey(), passkey.id)) throw new ActionError('The account was not opened. Try again.')
-  return result
+  const { value } = await submit(tx)
+  if (value !== accountAddress(opener.publicKey(), passkey.id)) throw new ActionError('The account was not opened. Try again.')
+  return value
 }
 
 /** The public key that owns an account. Undefined when there is no account, or when anyone else has a say in it. */
@@ -123,4 +123,66 @@ function signed(key: string, { authenticatorData, clientData, signature }: Appro
     signers: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: owner(key), val: xdr.ScVal.scvBytes(proof.toXdr()) })]),
     context_rule_ids: ruleList(rules),
   })
+}
+
+/** How long to look for a transaction that was sent, and how often. A new ledger closes about every 5 seconds. */
+const LOOK_FOR = 60_000
+const LOOK_EVERY = 1_500
+
+/** Signs a call with the key that pays its fee, sends it once, and waits until the network has decided. */
+export async function submit<T>(tx: AssembledTransaction<T>): Promise<{ value: T; hash: string }> {
+  await tx.sign()
+  const signed = tx.signed!
+  const id = xdr.encodeBytes(signed.hash(), 'hex')
+  const reply = await server.sendTransaction(signed).catch((error: unknown) => {
+    if (turnedAway(error)) throw error
+    // The answer got lost, and the network may have the transaction. Its hash is known, so it can be looked up.
+    return undefined
+  })
+  if (reply?.status === 'TRY_AGAIN_LATER') {
+    throw new ActionError('The Stellar test network is busy. Wait a few seconds and try again.', 'unreachable')
+  }
+  if (reply?.status === 'ERROR') throw notTaken(reply.errorResult?.result.type)
+  const end = await outcome(id)
+  if (end.status === rpc.Api.GetTransactionStatus.FAILED) throw notDone(end, id)
+  return { value: tx.options.parseResultXdr(end.returnValue!), hash: id }
+}
+
+/** A plain "no" from the network's front door, such as too many requests. Then the transaction did not get in. */
+function turnedAway(error: unknown): boolean {
+  const status = (Object(error) as { response?: { status?: number } }).response?.status ?? 0
+  return status >= 400 && status < 500
+}
+
+/** What became of a transaction that was sent. A question that fails says nothing about the transaction, so it is asked again. */
+async function outcome(id: string) {
+  const until = performance.now() + LOOK_FOR
+  for (;;) {
+    const reply = await server.getTransaction(id).catch(() => undefined)
+    if (reply && reply.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return reply
+    if (performance.now() >= until) {
+      const sentence = 'It was sent, but the network has not confirmed it yet. Check the register before you try again.'
+      throw new ActionError(sentence, 'unknown', undefined, undefined, id)
+    }
+    await new Promise((done) => setTimeout(done, LOOK_EVERY))
+  }
+}
+
+/** The network looked at the transaction and did not take it, so it never ran. */
+function notTaken(why?: string): ActionError {
+  if (why === 'txTooLate') {
+    return new ActionError('The clock on this device is wrong, so the network did not take the transaction. Set the clock and try again.')
+  }
+  return new ActionError('The network did not take the transaction, so nothing was changed. Try again.')
+}
+
+/** The dry run went well and then the real one did not, because something changed in between. The network's log says what. */
+function notDone({ diagnosticEventsXdr = [] }: rpc.Api.GetFailedTransactionResponse, id: string): ActionError {
+  const codes = diagnosticEventsXdr
+    .flatMap(({ event }) => [...event.body.value.topics, event.body.value.data])
+    .flatMap((value) => (value.type === 'scvError' && value.error.type === 'sceContract' ? [value.error.value] : []))
+  // The last one is the answer that came back to the caller.
+  const refusal = codes.map((code) => refusedByCode(code, id)).findLast((found) => found !== undefined)
+  const sentence = 'Someone else acted a moment before you, so nothing was changed. Look at the register and try again.'
+  return refusal ?? new ActionError(sentence, 'refused', undefined, undefined, id)
 }
