@@ -1,3 +1,4 @@
+import type { Happened } from '../chain/history'
 import type { Course, Seat } from '../chain/read'
 
 export type Seats = (Seat | undefined)[]
@@ -9,7 +10,7 @@ export type Seats = (Seat | undefined)[]
  * - `pencil`: marked as held, but the family can still say it did not happen.
  * - `ink`: held. The school has earned this fee.
  * - `refused`: marked, but the family said it did not happen. The fee went back.
- * - `returned`: never used. The fee went back when the seat ended.
+ * - `returned`: not paid for. The fee went back when the seat ended, whether or not others had the class.
  * - `before`: held before this family joined, so it never paid for it.
  */
 export type Box = 'blank' | 'pencil' | 'ink' | 'refused' | 'returned' | 'before'
@@ -63,12 +64,30 @@ export function freeSeat(course: Course, seats: Seats): number | undefined {
  * The classes this family can still object to that another family has already said did not happen, numbered from 1.
  * It is the best reason a family has to look now.
  */
-export function objectedByOthers(course: Course, seats: Seats, mine: Seat, now: number): number[] {
+export function objectedByOthers(course: Course, seats: Seats, history: Happened[], mine: Seat, now: number): number[] {
   const firstOpen = course.held - canRefuse(course, mine, now)
-  const said = new Set(
-    seats.flatMap((seat) => (seat?.until === undefined ? [] : range(seat.until - seat.not_held, seat.until))),
-  )
+  const said = refusedClasses(seats, history)
   return range(firstOpen, course.held).filter((n) => said.has(n)).map((n) => n + 1)
+}
+
+/**
+ * The classes that some family said did not happen, counted from 0. A seat only remembers its last family, so a school
+ * could hide an objection by filling the seat again. The history still has it, for the week that the network keeps it.
+ */
+function refusedClasses(seats: Seats, history: Happened[]): Set<number> {
+  const refused = new Set(seats.flatMap((seat) => (seat?.until === undefined ? [] : range(seat.until - seat.not_held, seat.until))))
+  let held = 0
+  for (const line of history.toReversed()) {
+    if (line.kind === 'marked') held = line.number
+    if (line.kind === 'left') for (const n of range(held - line.notHeld, held)) refused.add(n)
+  }
+  return refused
+}
+
+/** When a class, numbered from 1, can no longer be objected to. Every class has its own limit, so an earlier one closes earlier. */
+export function closesAt(course: Course, number: number): number {
+  const mark = course.pending.at(number - course.held - 1)
+  return mark ? Number(mark.at + course.terms.objection) : 0
 }
 
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from) }, (_, i) => from + i)

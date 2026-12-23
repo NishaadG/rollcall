@@ -46,7 +46,7 @@ export function CoursePage({ id }: { id: number }) {
   }
 
   const cast = story && castOf(story, people)
-  const actions = <Actions {...{ state, clock, people, action }} />
+  const actions = <Actions {...{ state, history, clock, people, action }} />
   return (
     <article className="course">
       <header className="title">
@@ -59,7 +59,7 @@ export function CoursePage({ id }: { id: number }) {
       {lost && <p className="warn" role="status">Stellar’s test network is not answering, so this page may be a little behind. It keeps trying.</p>}
       {story && cast && (
         <div className="top">
-          <StoryCard {...{ story, cast, state, clock, action }} />
+          <StoryCard {...{ story, cast, state, history, clock, action }} />
           <MoneyBar course={course} now={now} />
         </div>
       )}
@@ -104,7 +104,7 @@ function Promises({ terms }: { terms: { gap: bigint; objection: bigint; silence:
       <ul>
         <li>Classes are at least {duration(Number(terms.gap))} apart.</li>
         <li>Families have {duration(Number(terms.objection))} to say that a class did not happen.</li>
-        <li>After {duration(Number(terms.silence))} without a class, the course is over and unused money goes back.</li>
+        <li>After {duration(Number(terms.silence))} without a class, the course is over and anyone can send the unused money back.</li>
       </ul>
       <p className="small">Fixed when the course opened.</p>
     </section>

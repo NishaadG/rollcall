@@ -82,6 +82,22 @@ describe('an action', () => {
     expect(stages).toEqual(['asking'])
     expect(stub.sendTransaction).not.toHaveBeenCalled()
   })
+  const full = 'preflight queue full; retry later'
+  it.each([
+    ['throws', () => Promise.reject({ code: -32603, message: full })],
+    ['replies', async () => ({ error: full, events: [], id: '1', latestLedger: 100, _parsed: true })],
+  ])('asks for the dry run again when a busy network %s, and sends once', async (_, busy) => {
+    answer('simulateTransaction', async () => agreed(money(160)))
+    stub.simulateTransaction.mockImplementationOnce(busy as never).mockImplementationOnce(busy as never)
+    expect(await settle(takeSeat(quick, 1, 0))).toMatchObject({ value: 160n })
+    expect(stub.simulateTransaction).toHaveBeenCalledTimes(3)
+    expect(stub.sendTransaction).toHaveBeenCalledTimes(1)
+    stub.simulateTransaction.mockClear()
+    answer('simulateTransaction', busy)
+    expect(await settle(takeSeat(quick, 1, 0))).toMatchObject({ kind: 'unreachable', message: expect.stringContaining('is busy') })
+    expect(stub.simulateTransaction).toHaveBeenCalledTimes(5)
+    expect(stub.sendTransaction).toHaveBeenCalledTimes(1)
+  })
   it('is unreachable when there is no dry run at all', async () => {
     answer('simulateTransaction', lost)
     expect(await settle(markClass(quick, 1))).toMatchObject({ kind: 'unreachable' })
@@ -105,7 +121,7 @@ describe('after the network accepted a transaction', () => {
     const began = Date.now()
     const trouble = await takeSeatUntilItEnds(began)
     expect(trouble.error).toMatchObject({ kind: 'unknown', hash: expect.stringMatching(/^[0-9a-f]{64}$/) })
-    expect(trouble.error.message).toMatch(/^It was sent, but .* Check the register before you try again\.$/)
+    expect(trouble.error.message).toMatch(/^It was sent, but .* Look at the transaction before you try again\.$/)
     expect(trouble.after).toBeGreaterThanOrEqual(60_000)
     expect(trouble.after).toBeLessThan(65_000)
     expect(stub.sendTransaction).toHaveBeenCalledTimes(1)
@@ -165,7 +181,8 @@ describe('two calls that collide on the network', () => {
   })
   it('gives up after the last try', async () => {
     answer('getTransaction', failed)
-    expect(await settle(takeSeat(quick, 1, 0))).toMatchObject({ kind: 'refused', reason: undefined, message: expect.stringContaining('Someone else acted') })
+    // The contract did not say no, so it must not be blamed. The transaction is on record, so it can be looked at.
+    expect(await settle(takeSeat(quick, 1, 0))).toMatchObject({ kind: 'other', reason: undefined, hash: expect.any(String), message: expect.stringContaining('Someone else acted') })
     expect(sent().size).toBe(5)
   })
 })
@@ -236,7 +253,7 @@ describe('a family with a passkey', () => {
   })
   it('is not asked a second time when the call collides with another', async () => {
     answer('getTransaction', async () => ({ status: 'FAILED', returnValue: undefined }))
-    expect(await settle(takeSeat(withPasskey, 1, 0, tell))).toMatchObject({ kind: 'refused', message: expect.stringContaining('Someone else acted') })
+    expect(await settle(takeSeat(withPasskey, 1, 0, tell))).toMatchObject({ kind: 'other', message: expect.stringContaining('Someone else acted') })
     expect(stages.filter((stage) => stage === 'prompt')).toHaveLength(1)
     expect(stub.sendTransaction).toHaveBeenCalledTimes(1)
   })
@@ -273,6 +290,12 @@ describe('sending the money home', () => {
     answer('simulateTransaction', async () => refusal(113))
     expect(await settle(sendMoneyHome(quick, 1, seats))).toMatchObject({ kind: 'refused', reason: 'NothingToReturn' })
     expect(stub.simulateTransaction).toHaveBeenCalledTimes(3)
+  })
+  it('does not say that nothing was sent after some families were paid', async () => {
+    batches([agreed(money(160)), undefined])
+    const trouble = (await settle(sendMoneyHome(quick, 1, seats))) as ActionError
+    expect(trouble).toMatchObject({ kind: 'other', message: expect.stringMatching(/^Some families have their money by now, and the others do not\. /) })
+    expect(stub.sendTransaction).toHaveBeenCalledTimes(1)
   })
   it('stops at any other refusal', async () => {
     answer('simulateTransaction', async () => refusal(110))

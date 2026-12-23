@@ -1,7 +1,7 @@
 import { Keypair, nativeToScVal, rpc, StrKey, type xdr } from '@stellar/stellar-sdk'
 import { AssembledTransaction } from '@stellar/stellar-sdk/contract'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { accountExists, readClock, readCourse, readCourses } from '../src/chain/read'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { accountExists, readClock, readCourse, readCourses, whoJoined, wroteIn } from '../src/chain/read'
 
 const net = rpc.Server.prototype
 const entries = vi.spyOn(net, 'getLedgerEntries')
@@ -50,15 +50,80 @@ describe('every course', () => {
 })
 
 describe('one course', () => {
-  it('comes with a place for every seat and the network’s time', async () => {
-    const course = { terms: { seats: 3 }, held: 0 }
+  const course = { terms: { seats: 3 }, held: 0 }
+  const saved = (key: xdr.LedgerKey, val: unknown) => {
+    const entry = entryFor(key)
+    return { val: { ...entry.val, value: { ...entry.val.value, val: nativeToScVal(val) } } }
+  }
+  /** A network whose readings come from these ledgers, one after the other. */
+  const from = (...ledgers: number[]) =>
+    entries.mockImplementation((async (...keys: xdr.LedgerKey[]) => ({
+      entries: [saved(keys[0]!, course), saved(keys[2]!, { family: 'G', until: null })],
+      latestLedger: ledgers.length > 1 ? ledgers.shift() : ledgers[0],
+    })) as never)
+  /** Each test asks for a course of its own, because the number of seats is only asked once. */
+  let id = 10
+  beforeEach(() => {
+    id++
+    vi.useFakeTimers()
     build.mockResolvedValue({ result: { isErr: () => false, unwrap: () => course } } as never)
-    const family = nativeToScVal({ family: 'G', until: null })
+  })
+  afterEach(() => void vi.useRealTimers())
+  const read = async () => {
+    const end = readCourse(id).catch((error: unknown) => error)
+    await vi.advanceTimersByTimeAsync(60_000)
+    return end
+  }
+
+  it('comes with a place for every seat, the network’s time and its ledger, all in one request', async () => {
+    from(9)
+    const seats = [undefined, { family: 'G', until: undefined }, undefined]
+    const expected = { id, course: { terms: { seats: 3n }, held: 0n }, seats, now: 1798058768, ledger: 9 }
+    expect(await read()).toEqual(expected)
+    expect(await read()).toEqual(expected)
+    expect(entries).toHaveBeenCalledTimes(2)
+    expect(build).toHaveBeenCalledTimes(1)
+  })
+  it('is read again while the network is behind its own clock', async () => {
+    from(7, 8, 9)
+    expect(await read()).toMatchObject({ ledger: 9 })
+    expect(entries).toHaveBeenCalledTimes(3)
+  })
+  it('is not lost when a computer of the network stays behind', async () => {
+    from(7)
+    expect(await read()).toMatchObject({ ledger: 7 })
+    expect(entries).toHaveBeenCalledTimes(8)
+  })
+  it('is explained by the contract when it is not there', async () => {
+    build.mockResolvedValue({ result: { isErr: () => true, unwrapErr: () => ({ message: 'There is no course or seat with that number.' }) } } as never)
+    expect(await read()).toMatchObject({ kind: 'refused', reason: 'NotFound' })
+    expect(entries).not.toHaveBeenCalled()
+  })
+  it('asks the contract again when a course it knew is gone', async () => {
+    from(9)
+    await read()
+    entries.mockResolvedValue({ entries: [], latestLedger: 9 } as never)
+    expect(await read()).toMatchObject({ kind: 'unreachable' })
+    expect(build).toHaveBeenCalledTimes(2)
+  })
+  it('is never from before our own last transaction, if the network can help it', async () => {
+    wroteIn(12)
+    wroteIn(11)
+    from(10, 11, 12)
+    expect(await read()).toMatchObject({ ledger: 12 })
+    expect(entries).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('who has had a seat', () => {
+  it('goes by what the contract remembers, whatever the saved value is', async () => {
+    const [ada, ben] = [Keypair.random().publicKey(), Keypair.random().publicKey()]
     entries.mockImplementation((async (...keys: xdr.LedgerKey[]) => {
-      const seat = entryFor(keys[1]!)
-      return { entries: [{ val: { ...seat.val, value: { ...seat.val.value, val: family } } }] }
+      const entry = entryFor(keys[1]!)
+      // The contract saves nothing under the name. That it is there is what counts.
+      return { entries: [{ val: { ...entry.val, value: { ...entry.val.value, val: nativeToScVal(null) } } }], latestLedger: 9 }
     }) as never)
-    expect(await readCourse(4)).toEqual({ id: 4, course, seats: [undefined, { family: 'G', until: undefined }, undefined], now: 1798058768 })
+    expect(await whoJoined(4, [ada, ben])).toEqual([ben])
   })
 })
 

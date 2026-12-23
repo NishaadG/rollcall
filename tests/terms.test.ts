@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { type Draft, mostRefused, problems, warnings } from '../src/lib/terms'
+import { type Draft, LIMITS, mostRefused, problems, warnings } from '../src/lib/terms'
 
 const NOW = 1_800_000_000
 const DAY = 86_400
@@ -8,6 +9,16 @@ const weekly: Draft = {
   name: 'Piano', fee: 200_000_000n, classes: 12, seats: 10, starts: NOW, gap: 5 * DAY, objection: 6 * DAY, silence: 21 * DAY,
 }
 const fine = (change: Partial<Draft>) => problems({ ...weekly, ...change }, NOW).length === 0
+
+it('goes by the same limits as the contract', () => {
+  const code = readFileSync('contracts/rollcall/src/lib.rs', 'utf8')
+  const inContract = Object.fromEntries(
+    [...code.matchAll(/^pub const (\w+): \w+ = ([\d_ *]+);/gm)].map(([, name, sum]) => [
+      name, sum!.replaceAll('_', '').split('*').reduce((product, n) => product * BigInt(n.trim()), 1n),
+    ]),
+  )
+  expect(Object.fromEntries(Object.entries(LIMITS).map(([name, n]) => [name, BigInt(n)]))).toEqual(inContract)
+})
 
 describe('terms a school can set', () => {
   it('accepts usual weekly lessons without a warning', () => {

@@ -5,7 +5,7 @@ export const MEANING: Record<BoxKind, string> = {
   pencil: 'Marked as held. The family can still say it did not happen.',
   blank: 'Not held yet. The money still belongs to the family.',
   refused: 'The family said it did not happen. The fee went back.',
-  returned: 'Never held. The fee went back.',
+  returned: 'Not paid for. The fee went back.',
   before: 'Held before this family joined. Never paid for.',
 }
 
@@ -14,7 +14,7 @@ const SHORT: Record<BoxKind, string> = {
   pencil: 'held, can still be objected to',
   blank: 'not held yet',
   refused: 'did not happen, fee returned',
-  returned: 'not used, fee returned',
+  returned: 'not paid for, fee returned',
   before: 'before joining',
 }
 

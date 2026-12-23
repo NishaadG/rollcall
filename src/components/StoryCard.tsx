@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { collect, leave, markClass, sendMoneyHome, takeSeat } from '../chain/act'
+import type { Happened } from '../chain/history'
 import type { Person } from '../chain/people'
 import type { CourseState } from '../chain/read'
-import { freeSeat, nextClassAt, objectionsEnd, phase, silentAfter, takenSeats, whereMoneyIs, wouldReturn } from '../lib/register'
-import { chapter, saveStory, seatOf, stepOf, type Story, STEPS } from '../lib/story'
-import { countdown, dollars, duration } from '../lib/words'
+import { closesAt, freeSeat, nextClassAt, objectedByOthers, objectionsEnd, phase, silentAfter, takenSeats, whereMoneyIs, wouldReturn } from '../lib/register'
+import { chapter, mySeat, seatOf, stepOf, type Story, STEPS, updateStory } from '../lib/story'
+import { countdown, dollars, duration, listed } from '../lib/words'
 import { Press } from './Press'
 import { StartButton } from './StartButton'
 import { Trouble } from './Trouble'
@@ -23,17 +24,18 @@ interface Props {
   story: Story
   cast: Cast
   state: CourseState
+  history: Happened[]
   /** The running clock, for countdowns. */
   clock: number
   action: Action
 }
 
 /** Walks through one course from paying to getting the money back. The reader plays every part. */
-export function StoryCard({ story: saved, cast, state, clock, action }: Props) {
+export function StoryCard({ story: saved, cast, state, history, clock, action }: Props) {
   const [story, setStory] = useState(saved)
   const { id, course, seats, now } = state
   const { school, you, ben, stranger } = cast
-  const step = stepOf(story, state, clock)
+  const step = stepOf(story, state, history, clock)
   const { card, said } = useNewStep(step, action.clear)
 
   const { fee, classes, objection, silence } = course.terms
@@ -41,21 +43,30 @@ export function StoryCard({ story: saved, cast, state, clock, action }: Props) {
   const opens = nextClassAt(course)
   const waitForClass = now < opens ? `The next class can be marked ${countdown(opens - clock)}` : undefined
   const mark = () => action.run('mark', (tell) => markClass(school, id, tell))
-  /** Says that the latest class did not happen, and accepts the ones before it. */
-  const object = (family: Person) => {
+  /** Says that this class and any later ones did not happen, and accepts the ones before it. */
+  const object = (family: Person, from: number) => {
     const n = seats.findIndex((seat) => seat?.family === family.address)
-    return action.run('object', (tell) => leave(family, id, n, latest - 1, tell))
+    return action.run('object', (tell) => leave(family, id, n, from - 1, tell))
   }
   const sendHome = (name: string) =>
     action.run(name, (tell) => sendMoneyHome(stranger, id, takenSeats(seats).map(({ n }) => n), tell))
-  const keepSeat = () => {
-    const next = { ...story, kept: true }
-    saveStory(next)
+  const change = (what: Partial<Story>) => {
+    const next = { ...story, ...what }
+    updateStory(next)
     setStory(next)
   }
-  const mine = seatOf(seats, you.address)
+  const mine = mySeat(story, seats)
+  const ended = mine?.until
+  useEffect(() => {
+    // Another family can take the seat from now on, and then only this browser knows how the reader's ended.
+    if (mine && ended !== undefined && !story.left) change({ left: { from: mine.from, until: ended, not_held: mine.not_held, refund: String(mine.refund) } })
+  }, [ended])
   const money = whereMoneyIs(course, now)
-  const timeLeft = duration(objectionsEnd(course) - clock)
+  const timeFor = (number: number) => duration(closesAt(course, number) - clock)
+  /** The class that another family says did not happen. */
+  const doubted = (step === 'choose' && mine && objectedByOthers(course, seats, history, mine, clock)[0]) || latest
+  const bens = seatOf(seats, ben.address)
+  const benSaidSo = bens?.until !== undefined && doubted <= bens.until && doubted > bens.until - bens.not_held
   const at = chapter(step)
 
   return (
@@ -102,10 +113,10 @@ export function StoryCard({ story: saved, cast, state, clock, action }: Props) {
         {step === 'object' && (
           <Part as="Ben’s parent" title="Ben waited outside a locked door">
             <p>
-              A pencil tick is not final. For {timeLeft} more, you can say the class did not happen. You get that fee back with every unused
+              A pencil tick is not final. For {timeFor(latest)} more, you can say the class did not happen. You get that fee back with every unused
               one, and Ben’s seat ends.
             </p>
-            <Press action={action} name="object" onPress={() => object(ben)}>
+            <Press action={action} name="object" onPress={() => object(ben, latest)}>
               It did not happen. Take {dollars(wouldReturn(course, 1))} back
             </Press>
           </Part>
@@ -122,16 +133,16 @@ export function StoryCard({ story: saved, cast, state, clock, action }: Props) {
           </Part>
         )}
         {step === 'choose' && (
-          <Part as="a parent again" title={`Ben’s family says class ${latest} did not happen`}>
+          <Part as="a parent again" title={`${benSaidSo ? 'Ben’s' : 'Another'} family says class ${doubted} did not happen`}>
             <p>
-              You have {timeLeft} to say so too. If you do, you get that fee back with every unused one, and your child’s seat ends. If you
-              say nothing, the school earns your {dollars(fee)} for it.
+              You have {timeFor(doubted)} to say so too. If you do, you get that fee back with every {doubted < latest ? 'later' : 'unused'} one,
+              and your child’s seat ends. If you say nothing, the school earns your {dollars(fee)} for it.
             </p>
             <div className="row">
-              <Press action={action} name="object" onPress={() => object(you)}>
-                Say so too. Take {dollars(wouldReturn(course, 1))} back
+              <Press action={action} name="object" onPress={() => object(you, doubted)}>
+                Say so too. Take {dollars(wouldReturn(course, latest - doubted + 1))} back
               </Press>
-              <button type="button" className="quiet" aria-disabled={Boolean(action.busy)} onClick={() => !action.busy && keepSeat()}>
+              <button type="button" className="quiet" aria-disabled={Boolean(action.busy)} onClick={() => !action.busy && change({ kept: true })}>
                 Say nothing and keep the seat
               </button>
             </div>
@@ -191,8 +202,8 @@ export function StoryCard({ story: saved, cast, state, clock, action }: Props) {
             paid={fee * BigInt(classes - mine.from)}
             back={mine.refund}
             school={course.collected}
-            missed={mine.not_held === 0 ? fee : 0n}
-            latest={latest}
+            paidFor={Array.from({ length: (mine.until ?? latest) - mine.not_held - mine.from }, (_, n) => mine.from + n + 1)}
+            fee={fee}
           />
         )}
         {step === 'ranout' && <RanOut state={state} />}
@@ -232,7 +243,9 @@ function Part({ as, title, children }: { as: string; title: string; children: Re
   )
 }
 
-function End({ paid, back, school, missed, latest }: { paid: bigint; back: bigint; school: bigint; missed: bigint; latest: number }) {
+/** `paidFor` is the numbers of the classes that the reader's fees went to the school for. In the story only class 1 really happened. */
+function End({ paid, back, school, paidFor, fee }: { paid: bigint; back: bigint; school: bigint; paidFor: number[]; fee: bigint }) {
+  const fakes = paidFor.filter((number) => number > 1)
   return (
     <>
       <p className="role">You are done</p>
@@ -241,13 +254,17 @@ function End({ paid, back, school, missed, latest }: { paid: bigint; back: bigin
         The school kept {dollars(school)}, for marks that nobody objected to in time. Nobody had to find it or sue it. Every payment is
         under “On the record” with its proof.
       </p>
-      {missed > 0n ? (
+      {fakes.length > 0 ? (
         <p>
-          Look at class {latest}, though. It never happened, and you said nothing, so your own {dollars(missed)} for it went to the school.
-          Rollcall gives you the time to object. It cannot do it for you.
+          Look at {fakes.length === 1 ? 'class' : 'classes'} {listed(fakes)}, though.{' '}
+          {fakes.length === 1 ? 'It never happened, and you did not object to it' : 'They never happened, and you did not object to them'} in time,
+          so your own {dollars(fee * BigInt(fakes.length))} went to the school. Rollcall gives you the time to object. It cannot do it for you.
         </p>
       ) : (
-        <p>You paid only for the class that happened. A family that said nothing also paid for the one that did not.</p>
+        <p>
+          {paidFor.length > 0 ? 'You paid only for the class that happened.' : 'None of your money went to the school.'} A family that says nothing
+          also pays for classes that never happened.
+        </p>
       )}
       <Next />
     </>

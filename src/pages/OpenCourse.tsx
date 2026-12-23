@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from 'react'
 import { openCourse } from '../chain/act'
+import { type ActionError, explain } from '../chain/errors'
 import { readClock } from '../chain/read'
 import { Doing } from '../components/Press'
+import { Trouble } from '../components/Trouble'
 import { addPerson, usePeople } from '../lib/people'
 import { courseHref, go, useTitle } from '../lib/route'
 import { type Draft, MOST_CLASSES, MOST_SEATS, mostRefused, problems, warnings } from '../lib/terms'
@@ -35,7 +37,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
   const [times, setTimes] = useState(PRESETS[quick ? 2 : 0]!)
   const [tried, setTried] = useState(false)
   const [doing, setDoing] = useState<string>()
-  const [error, setError] = useState<string>()
+  const [trouble, setTrouble] = useState<ActionError>()
 
   const draft: Draft = {
     name,
@@ -58,7 +60,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
     event.preventDefault()
     setTried(true)
     if (wrong.length > 0 || doing || draft.fee === undefined) return
-    setError(undefined)
+    setTrouble(undefined)
     try {
       setDoing('Opening an account for the school')
       const teacher = mine.find((p) => p.name === school.trim()) ?? (await addPerson(school.trim(), 'school'))
@@ -68,7 +70,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
       const { value } = await openCourse(teacher, { ...draft, starts, name: name.trim(), fee: draft.fee })
       if (here.current) go(courseHref(value))
     } catch (e) {
-      setError((e as Error).message)
+      setTrouble(explain(e))
       setDoing(undefined)
     }
   }
@@ -119,7 +121,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
               <strong>{dollars(draft.fee * BigInt(draft.classes))}</strong>. The school is paid {dollars(draft.fee)} for each class it holds,
               once {duration(draft.objection)} have passed without an objection.
             </p>
-            <p>If there is no class for {duration(draft.silence)}, the course ends and unused money goes back.</p>
+            <p>If there is no class for {duration(draft.silence)}, the course ends and anyone can send the unused money back to the families.</p>
             {warn.length > 0 && (
               <div className="warn">
                 <h3>Families should know</h3>
@@ -143,7 +145,8 @@ export function OpenCourse({ quick }: { quick: boolean }) {
           <button className="main" aria-disabled={Boolean(doing)}>Open the course</button>
           <Doing>{doing}</Doing>
         </span>
-        {error && <p className="error" role="alert">{error}</p>}
+        <Trouble trouble={trouble} />
+        {trouble?.kind === 'unknown' && <p>If it went through, the course is on <a href="#/courses">the Courses page</a>. Look there before you open it a second time.</p>}
       </aside>
     </form>
   )

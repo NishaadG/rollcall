@@ -1,5 +1,5 @@
 import { Client } from './contract.gen'
-import { PASSPHRASE, ROLLCALL_ID, RPC_URL } from './network'
+import { isBusy, PASSPHRASE, ROLLCALL_ID, RPC_URL } from './network'
 
 /** What each refusal by the contract means to the person who pressed the button. */
 const MEANING: Record<string, string> = {
@@ -26,7 +26,7 @@ const MEANING: Record<string, string> = {
  * - `refused`: the contract said no.
  * - `unreachable`: nothing was sent, so trying again is safe.
  * - `unknown`: it was sent, but its result could not be seen. Trying again could do it twice.
- * - `other`: anything else. Nothing was changed.
+ * - `other`: anything else. The message says what to do.
  */
 export type Trouble = 'refused' | 'unreachable' | 'unknown' | 'other'
 
@@ -86,6 +86,7 @@ export function explain(error: unknown): ActionError {
       'Reset',
     )
   }
+  if (isBusy(text)) return new ActionError('The Stellar test network is busy. Wait a few seconds and try again.', 'unreachable')
   if (nobodyAnswered(error, text)) {
     return new ActionError('The Stellar test network did not answer. Wait a few seconds and try again.', 'unreachable')
   }

@@ -1,6 +1,7 @@
+import type { Happened } from '../chain/history'
 import { ROLLCALL_ID } from '../chain/network'
 import type { CourseState, Seat } from '../chain/read'
-import { canRefuse, phase, type Seats, whereMoneyIs } from './register'
+import { canRefuse, objectedByOthers, phase, type Seats, whereMoneyIs } from './register'
 import { parseDollars } from './words'
 
 /** Real courses would use days. These are seconds, so the whole story fits in a few minutes. */
@@ -15,6 +16,8 @@ export interface Story {
   stranger: string
   /** The reader heard that a class did not happen and chose to keep the seat. */
   kept?: boolean
+  /** How the reader's seat ended. Another family can take it afterwards, and then the contract has forgotten this. */
+  left?: Pick<Seat, 'from' | 'not_held'> & { until: number; refund: string }
 }
 
 export type Step =
@@ -42,9 +45,14 @@ export const STEPS = ['Pay', 'Take the roll', 'Object', 'The school shuts', 'Mon
 /** The latest seat an account took. */
 export const seatOf = (seats: Seats, address: string): Seat | undefined => seats.find((seat) => seat?.family === address)
 
+/** The reader's own seat, also when another family has it by now. */
+export function mySeat({ you, left }: Story, seats: Seats): Seat | undefined {
+  return seatOf(seats, you) ?? (left && { ...left, family: you, refund: BigInt(left.refund) })
+}
+
 /** The story follows what is on the network, so it is right after a reload, a slow reader or a button pressed twice. */
-export function stepOf(story: Story, { course, seats, now }: Omit<CourseState, 'id'>, clock: number): Step {
-  const mine = seatOf(seats, story.you)
+export function stepOf(story: Story, { course, seats, now }: Pick<CourseState, 'course' | 'seats' | 'now'>, history: Happened[], clock: number): Step {
+  const mine = mySeat(story, seats)
   const ben = seatOf(seats, story.ben)
   // Once Ben has left, anyone can have taken his seat, so not finding him means the same.
   const objected = course.disputed > 0 || !ben || ben.until !== undefined
@@ -57,7 +65,8 @@ export function stepOf(story: Story, { course, seats, now }: Omit<CourseState, '
   }
   if (!mine) return 'pay'
   if (objected) {
-    const undecided = mine.until === undefined && !story.kept && canRefuse(course, mine, clock) > 0
+    // Ben may only have left. Then there is nothing for the reader to join in with.
+    const undecided = mine.until === undefined && !story.kept && objectedByOthers(course, seats, history, mine, clock).length > 0
     return undecided ? 'choose' : 'wait'
   }
   if (course.held === 0) return 'mark'
@@ -84,6 +93,11 @@ export function saveStory(story: Story): void {
   }
 }
 
+/** Saves what has changed, unless another story was started in the meantime. That one is the one to go back to. */
+export function updateStory(story: Story): void {
+  if (savedStory()?.course === story.course) saveStory(story)
+}
+
 /** The last story started in this browser. */
 export function savedStory(): Story | undefined {
   try {
@@ -104,6 +118,12 @@ function isStory(saved: unknown): saved is Story {
   const story = saved as Story | null
   return (
     typeof story === 'object' && story !== null && Number.isInteger(story.course) &&
-    [story.school, story.you, story.ben, story.stranger].every((address) => typeof address === 'string')
+    [story.school, story.you, story.ben, story.stranger].every((address) => typeof address === 'string') &&
+    (story.left === undefined || isEnd(story.left))
   )
+}
+
+function isEnd(saved: unknown): boolean {
+  const { from, until, not_held, refund } = Object(saved) as Record<string, unknown>
+  return [from, until, not_held].every(Number.isInteger) && typeof refund === 'string' && /^\d+$/.test(refund)
 }

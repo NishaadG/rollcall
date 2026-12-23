@@ -5,8 +5,34 @@ export const PASSPHRASE = 'Test SDF Network ; September 2015'
 export const RPC_URL = 'https://soroban-testnet.stellar.org'
 export const FRIENDBOT = 'https://friendbot.stellar.org'
 
+/** What the public network says when too many people ask it for a dry run at once. */
+export const isBusy = (answer: unknown) => /queue full/i.test(String((Object(answer) as { message?: unknown }).message ?? answer))
+
+const MOST_ASKS = 5
+
+/** A dry run changes nothing. So when the network has no time for one, it is asked again a little later. */
+class PatientServer extends rpc.Server {
+  override async simulateTransaction(...question: Parameters<rpc.Server['simulateTransaction']>) {
+    for (let asks = 1; asks < MOST_ASKS; asks++) {
+      // The answer can come as an error, or as a reply with an error in it.
+      try {
+        const reply = await super.simulateTransaction(...question)
+        if (!rpc.Api.isSimulationError(reply) || !isBusy(reply.error)) return reply
+      } catch (error) {
+        if (!isBusy(error)) throw error
+      }
+      // Not all at the same moment again.
+      await new Promise((done) => setTimeout(done, asks * 500 + Math.random() * 500))
+    }
+    return super.simulateTransaction(...question)
+  }
+}
+
 /** Everything the site asks the network goes through here. A question without an answer must not keep a page waiting for ever. */
-export const server = new rpc.Server(RPC_URL, { timeout: 15_000 })
+export const server = new PatientServer(RPC_URL, { timeout: 15_000 })
+
+/** Where our calls go, in the words of the SDK. */
+export const NETWORK = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, server }
 
 /** The two contracts in `contracts/`, as deployed from this repository. */
 export const ROLLCALL_ID = 'CAB25Z367ZPPCANIGDJGS33ATFEN2FS5ZLYDVJ5WTQISYO7ERMSVL53E'

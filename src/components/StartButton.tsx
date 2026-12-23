@@ -1,21 +1,23 @@
 import { useState } from 'react'
+import { type ActionError, explain } from '../chain/errors'
 import { courseHref, go } from '../lib/route'
 import { SETTING_UP, startStory } from '../lib/startStory'
 import { useHere } from '../lib/useHere'
+import { Trouble } from './Trouble'
 
 /** Starts a new story and goes to it. */
 export function StartButton({ again }: { again?: boolean }) {
   const [step, setStep] = useState<number>()
-  const [error, setError] = useState<string>()
+  const [trouble, setTrouble] = useState<ActionError>()
   const here = useHere()
 
   const start = async () => {
-    setError(undefined)
+    setTrouble(undefined)
     try {
       const course = await startStory((n) => here.current && setStep(n))
       if (here.current) go(courseHref(course))
     } catch (e) {
-      if (here.current) setError((e as Error).message)
+      if (here.current) setTrouble(explain(e))
     }
     if (here.current) setStep(undefined)
   }
@@ -38,7 +40,8 @@ export function StartButton({ again }: { again?: boolean }) {
           </ol>
         </div>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
+      <Trouble trouble={trouble} />
+      {trouble?.kind === 'unknown' && <p>You can start again safely. It makes a new course.</p>}
     </div>
   )
 }

@@ -11,8 +11,9 @@ vi.mock('../src/chain/history', async (original) => ({ ...(await original<object
 const course = vi.mocked(readCourse)
 const history = vi.mocked(readHistory)
 
-const at = (now: number) => ({ id: 1, now }) as CourseState
-const line = (id: string) => ({ id, hash: id, at: 0, kind: 'stopped' }) as Happened
+/** A ledger closes every 5 seconds. */
+const at = (now: number, ledger = now / 5) => ({ id: 1, now, ledger }) as CourseState
+const line = (id: string) => ({ id, hash: id, kind: 'stopped' }) as Happened
 const down = new ActionError('The Stellar test network did not answer.', 'unreachable')
 
 /** Readings that are answered by hand, in any order. */
@@ -120,7 +121,7 @@ describe('reading again after an action', () => {
     course.mockImplementation(slow.ask)
     const page = open()
     void page.refresh()
-    // The same ledger can hold the course before and after, so the time in the reply cannot tell them apart.
+    // Both can come from the same ledger, and then only the order in which they were asked tells them apart.
     const newer = at(100)
     slow.open[1]!.answer(newer)
     await settled()
@@ -145,6 +146,13 @@ describe('reading again after an action', () => {
     course.mockResolvedValue(at(95))
     await page.refresh()
     expect(page.now().state).toEqual(at(100))
+  })
+  it('takes a newer ledger even when the clock came from a computer that is behind, and keeps its own time', async () => {
+    const page = open()
+    await settled()
+    course.mockResolvedValue(at(95, 21))
+    await page.refresh()
+    expect(page.now().state).toEqual(at(100, 21))
   })
 })
 

@@ -1,21 +1,26 @@
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { takeSeat } from '../chain/act'
 import { passkeysWork } from '../chain/passkey'
 import type { Person } from '../chain/people'
+import { type CourseState, whoJoined } from '../chain/read'
 import { addPasskeyFamily, addPerson } from '../lib/people'
 import { freeSeat, wouldReturn } from '../lib/register'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { count, dollars } from '../lib/words'
 import type { PanelProps } from './Actions'
 import { type Way, Ways } from './Passkey'
 import { Doing, doingText } from './Press'
 
 /** Takes a free seat in a course for a new family. */
-export function JoinPanel({ state: { id, course, seats }, people, action }: Omit<PanelProps, 'clock'> & { people: Person[] }) {
+export function JoinPanel({ state: { id, course, seats }, people, action }: Omit<PanelProps, 'clock' | 'history'> & { people: Person[] }) {
   const [name, setName] = useState('')
   const [way, setWay] = useState<Way>('quick')
   const [another, setAnother] = useState(false)
+  const place = useKeepFocus(another)
+  const passkeys = people.filter((p) => p.passkey)
+  const joined = useJoined(id, passkeys, seats)
   // Paying with a passkey is a press of its own, because some browsers only show a passkey right after one.
-  const ready = way === 'passkey' && !another ? people.findLast((p) => p.passkey && !seats.some((seat) => seat?.family === p.address)) : undefined
+  const ready = way === 'passkey' && !another ? passkeys.findLast((p) => !joined.includes(p.address)) : undefined
   const opening = way === 'passkey' && !ready
   const doing =
     action.busy === 'open' ? 'Opening your account, about 25 seconds'
@@ -39,7 +44,7 @@ export function JoinPanel({ state: { id, course, seats }, people, action }: Omit
 
   return (
     <form className="panel" onSubmit={(event) => void join(event)}>
-      <p className="role">Take a seat</p>
+      <p className="role" ref={place} tabIndex={-1}>Take a seat</p>
       {passkeysWork() && <Ways way={way} onPick={setWay} />}
       {!ready && (
         <label>
@@ -64,4 +69,19 @@ export function JoinPanel({ state: { id, course, seats }, people, action }: Omit
       {ready && <button type="button" className="text" onClick={() => setAnother(true)}>Not for {ready.name}? Make another passkey</button>}
     </form>
   )
+}
+
+/** The accounts that have had their one seat in this course. Another family can have that seat by now, so this asks the contract. */
+function useJoined(course: number, people: Person[], seats: CourseState['seats']): string[] {
+  const [joined, setJoined] = useState<string[]>([])
+  const accounts = people.map((p) => p.address).join()
+  const families = seats.map((seat) => seat?.family).join()
+  useEffect(() => {
+    if (!accounts) return
+    let here = true
+    // Without an answer, the contract still says no to a second seat before anything is paid.
+    whoJoined(course, accounts.split(',')).then((found) => here && setJoined(found), () => undefined)
+    return () => { here = false }
+  }, [course, accounts, families])
+  return [...joined, ...families.split(',')]
 }

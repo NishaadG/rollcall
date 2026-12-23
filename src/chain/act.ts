@@ -4,7 +4,7 @@ import { approve, submit } from './account'
 import { Client, type Terms } from './contract.gen'
 import { ActionError, explain, refusedByResult } from './errors'
 import { Client as MoneyClient } from './money.gen'
-import { HANDOUT, MONEY_ID, PASSPHRASE, ROLLCALL_ID, RPC_URL, server } from './network'
+import { HANDOUT, MONEY_ID, NETWORK, PASSPHRASE, ROLLCALL_ID } from './network'
 import type { Passkey } from './passkey'
 import type { Person } from './people'
 import { accountExists } from './read'
@@ -19,12 +19,10 @@ export interface Done<T> {
 export type Stage = 'asking' | 'approving' | 'writing'
 export type Tell = (stage: Stage) => void
 
-const network = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, server }
-
 /** Signing happens in the browser and the key goes nowhere. */
 const signedBy = ({ secret }: Pick<Person, 'secret'>) => {
   const key = Keypair.fromSecret(secret)
-  return { ...network, publicKey: key.publicKey(), ...basicNodeSigner(key, PASSPHRASE) }
+  return { ...NETWORK, publicKey: key.publicKey(), ...basicNodeSigner(key, PASSPHRASE) }
 }
 const moneyFor = (person: Pick<Person, 'secret'>) => new MoneyClient({ ...signedBy(person), contractId: MONEY_ID })
 
@@ -57,7 +55,7 @@ async function send<T>(person: Person, call: Call<T>, tell?: Tell, passkey?: Pas
     } catch (error) {
       const trouble = error as ActionError
       // It ran on the network and failed, and not because our contract said no.
-      const collided = trouble.kind === 'refused' && trouble.hash !== undefined && trouble.reason === undefined
+      const collided = trouble.kind === 'other' && trouble.hash !== undefined
       if (!collided || passkey || tries === MORE_TRIES) throw trouble
     }
     // Those who collided would do it again if they all came back at the same moment.
@@ -156,9 +154,11 @@ export async function sendMoneyHome(anyone: Person, course: number, seats: numbe
       total += done.value
       hash = done.hash
     } catch (error) {
-      if (!(error instanceof ActionError && error.reason === 'NothingToReturn')) throw error
+      const trouble = explain(error)
       // Nobody in this batch can be paid. The families in the next one still can.
-      nothing = error
+      if (trouble.reason === 'NothingToReturn') nothing = trouble
+      else if (!hash) throw trouble
+      else throw new ActionError(`Some families have their money by now, and the others do not. ${trouble.message}`, 'other', undefined, undefined, trouble.hash)
     }
   }
   if (!hash) throw nothing

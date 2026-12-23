@@ -41,7 +41,7 @@ export async function newPasskeyFamily(name: string): Promise<Person> {
     const trouble = explain(error)
     if (!opened && trouble.kind !== 'unknown') throw trouble
     // Finding the account again also finishes what was left to do, so nobody has to make a second passkey.
-    const sentence = 'Your passkey was made, but its account is not ready yet. Wait a minute, then find the account again with that passkey.'
+    const sentence = 'Your passkey was made, but its account is not ready yet. Wait a minute, then press “I have used a passkey here before”.'
     throw new ActionError(sentence, 'unknown', undefined, undefined, trouble.hash)
   }
 }

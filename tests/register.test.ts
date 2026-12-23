@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { Happened } from '../src/chain/history'
 import type { Course, Seat } from '../src/chain/read'
-import { boxes, canRefuse, freeSeat, objectedByOthers, openMarks, phase, takenSeats, whereMoneyIs, wouldReturn } from '../src/lib/register'
+import { boxes, canRefuse, closesAt, freeSeat, objectedByOthers, openMarks, phase, takenSeats, whereMoneyIs, wouldReturn } from '../src/lib/register'
 
 const FEE = 200_000_000n
 
@@ -81,17 +82,29 @@ describe('classes another family objected to', () => {
   const said = (until: number, not_held: number) => seat({ until, not_held })
 
   it('names the ones this family can still object to as well', () => {
-    expect(objectedByOthers(c, [seat(), said(4, 1)], seat(), 145)).toEqual([4])
-    expect(objectedByOthers(c, [seat(), said(4, 2), said(3, 1)], seat(), 145)).toEqual([3, 4])
+    expect(objectedByOthers(c, [seat(), said(4, 1)], [], seat(), 145)).toEqual([4])
+    expect(objectedByOthers(c, [seat(), said(4, 2), said(3, 1)], [], seat(), 145)).toEqual([3, 4])
   })
   it('leaves out the ones that are final by now', () => {
-    expect(objectedByOthers(c, [seat(), said(4, 2)], seat(), 172)).toEqual([4])
-    expect(objectedByOthers(c, [seat(), said(4, 2)], seat(), 180)).toEqual([])
+    expect(objectedByOthers(c, [seat(), said(4, 2)], [], seat(), 172)).toEqual([4])
+    expect(objectedByOthers(c, [seat(), said(4, 2)], [], seat(), 180)).toEqual([])
   })
   it('does not count a family that only left, or one the school removed', () => {
-    expect(objectedByOthers(c, [seat(), said(4, 0), said(2, 0)], seat(), 145)).toEqual([])
+    expect(objectedByOthers(c, [seat(), said(4, 0), said(2, 0)], [], seat(), 145)).toEqual([])
   })
   it('leaves out classes from before this family joined', () => {
-    expect(objectedByOthers(c, [seat({ from: 3 }), said(4, 2)], seat({ from: 3 }), 145)).toEqual([4])
+    expect(objectedByOthers(c, [seat({ from: 3 }), said(4, 2)], [], seat({ from: 3 }), 145)).toEqual([4])
+  })
+  it('still knows it when another family has taken the seat', () => {
+    const line = (id: string, what: object) => ({ id, hash: id, ...what }) as Happened
+    const left = (id: string, notHeld: number) => line(id, { kind: 'left', family: 'B', seat: 1, amount: FEE, notHeld })
+    const marked = (id: string, number: number) => line(id, { kind: 'marked', number, seats: 2 })
+    const seats = [seat(), seat({ family: 'NEW', from: 4 })]
+    // Newest first, as the network's history is kept. The family left after class 3, and class 4 came later.
+    expect(objectedByOthers(c, seats, [marked('5', 4), left('4', 1), marked('3', 3), marked('2', 2)], seat(), 145)).toEqual([3])
+    expect(objectedByOthers(c, seats, [marked('5', 4), left('4', 0), marked('3', 3)], seat(), 145)).toEqual([])
+  })
+  it('gives each class its own limit', () => {
+    expect([2, 3, 4].map((number) => closesAt(c, number))).toEqual([0, 170, 180])
   })
 })

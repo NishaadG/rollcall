@@ -3,6 +3,7 @@ import { collect, markClass, removeSeat, stopCourse } from '../chain/act'
 import type { Person } from '../chain/people'
 import { nameOf } from '../lib/people'
 import { canRefuse, nextClassAt, phase, takenSeats, whereMoneyIs, wouldReturn } from '../lib/register'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { countdown, dollars, short } from '../lib/words'
 import type { PanelProps } from './Actions'
 import { Press } from './Press'
@@ -11,6 +12,7 @@ import { Press } from './Press'
 export function SchoolPanel({ state, clock, action, school }: PanelProps & { school: Person }) {
   const { id, course, now } = state
   const [sure, setSure] = useState(false)
+  const place = useKeepFocus(sure)
   const running = phase(course, now) === 'running'
   const { earned, open } = whereMoneyIs(course, now)
   const opens = nextClassAt(course)
@@ -37,34 +39,37 @@ export function SchoolPanel({ state, clock, action, school }: PanelProps & { sch
       )}
       {running &&
         (sure ? (
-          <div className="sure">
-            <p>No class can be marked after this, and every unused fee goes back to the families. It cannot be undone.</p>
+          <div className="sure" ref={place} tabIndex={-1}>
+            <p>No class can be marked after this. Once nobody can object any more, anyone can send the unused fees back to the families. It cannot be undone.</p>
             <Press action={action} name="stop" onPress={() => action.run('stop', (tell) => stopCourse(school, id, tell))}>End the course now</Press>
             <button type="button" className="quiet" onClick={() => setSure(false)}>Keep teaching</button>
           </div>
         ) : (
-          <button type="button" className="text" onClick={() => setSure(true)}>End the course early</button>
+          <button type="button" className="text" ref={place} onClick={() => setSure(true)}>End the course early</button>
         ))}
       {running && course.seats > 0 && <EndSeat {...{ state, clock, action, school }} />}
-      {!running && earned === 0n && open === 0n && <p>Everything you earned has been paid to you.</p>}
+      {!running && earned === 0n && open === 0n && (
+        <p>{course.collected > 0n ? 'Everything you earned has been paid to you.' : 'You earned no fees in this course, so there is nothing to collect.'}</p>
+      )}
     </section>
   )
 }
 
 /** For a family that attends and then says it was not taught. The school pays for the choice, so it cannot profit by it. */
-function EndSeat({ state: { id, course, seats }, clock, action, school }: PanelProps & { school: Person }) {
+function EndSeat({ state: { id, course, seats }, clock, action, school }: Omit<PanelProps, 'history'> & { school: Person }) {
   const [asked, setAsked] = useState(false)
+  const place = useKeepFocus(asked)
   // The family, not the seat's number: a seat can change hands while this is open.
   const [chosen, setChosen] = useState('')
   const taken = takenSeats(seats)
   const target = taken.find(({ seat }) => seat.family === chosen)
-  if (!asked) return <button type="button" className="text" onClick={() => setAsked(true)}>End one family’s seat</button>
+  if (!asked) return <button type="button" className="text" ref={place} onClick={() => setAsked(true)}>End one family’s seat</button>
   const close = () => {
     setAsked(false)
     setChosen('')
   }
   return (
-    <div className="sure">
+    <div className="sure" ref={place} tabIndex={-1}>
       <label>
         Whose seat?
         <select value={target ? chosen : ''} onChange={(e) => setChosen(e.target.value)}>

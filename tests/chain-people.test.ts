@@ -109,7 +109,7 @@ describe('a new passkey account', () => {
     happens()
     // The browser makes the real keys, and that does not run on the pretend clock.
     vi.useRealTimers()
-    await expect(newPasskeyFamily('Ada')).rejects.toMatchObject({ kind: 'unknown', message: expect.stringMatching(/find the account again with that passkey/) })
+    await expect(newPasskeyFamily('Ada')).rejects.toMatchObject({ kind: 'unknown', message: expect.stringMatching(/press “I have used a passkey here before”/) })
   })
   it('gets its money when it is found without any', async () => {
     vi.mocked(readOwner).mockResolvedValue(PUBLIC)

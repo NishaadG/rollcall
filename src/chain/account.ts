@@ -1,10 +1,10 @@
 import { Address, authorizeEntry, hash, Keypair, Operation, rpc, scValToNative, StrKey, xdr } from '@stellar/stellar-sdk'
 import { AssembledTransaction, basicNodeSigner } from '@stellar/stellar-sdk/contract'
 import { ActionError, refusedByCode } from './errors'
-import { ACCOUNT_CODE, PASSKEY_CHECKER, PASSPHRASE, RPC_URL, server } from './network'
+import { ACCOUNT_CODE, NETWORK, PASSKEY_CHECKER, PASSPHRASE, server } from './network'
 import { type Approval, approveWith, type Passkey } from './passkey'
+import { wroteIn } from './read'
 
-const network = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, server }
 const unhex = (text: string) => xdr.decodeBytes(text, 'hex')
 
 /** A contract's struct: its fields by name, in the order the network insists on. */
@@ -49,7 +49,7 @@ export async function openAccount(opener: Keypair, passkey: Passkey): Promise<st
       constructorArgs: [xdr.ScVal.scvVec([owner(passkey.key)]), xdr.ScVal.scvMap([])],
     }),
     {
-      ...network,
+      ...NETWORK,
       ...basicNodeSigner(opener, PASSPHRASE),
       publicKey: opener.publicKey(),
       contractId: 'not made yet',
@@ -65,7 +65,7 @@ export async function openAccount(opener: Keypair, passkey: Passkey): Promise<st
 /** The public key that owns an account. Undefined when there is no account, or when anyone else has a say in it. */
 export async function readOwner(address: string): Promise<string | undefined> {
   const tx = await AssembledTransaction.build<{ signers: unknown[][]; policies: string[] }>({
-    ...network,
+    ...NETWORK,
     contractId: address,
     method: 'get_context_rule',
     args: [xdr.ScVal.scvU32(RULE)],
@@ -144,6 +144,7 @@ export async function submit<T>(tx: AssembledTransaction<T>): Promise<{ value: T
   }
   if (reply?.status === 'ERROR') throw notTaken(reply.errorResult?.result.type)
   const end = await outcome(id)
+  wroteIn(end.ledger)
   if (end.status === rpc.Api.GetTransactionStatus.FAILED) throw notDone(end, id)
   return { value: tx.options.parseResultXdr(end.returnValue!), hash: id }
 }
@@ -161,7 +162,7 @@ async function outcome(id: string) {
     const reply = await server.getTransaction(id).catch(() => undefined)
     if (reply && reply.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return reply
     if (performance.now() >= until) {
-      const sentence = 'It was sent, but the network has not confirmed it yet. Check the register before you try again.'
+      const sentence = 'It was sent, but the network has not confirmed it yet. Look at the transaction before you try again.'
       throw new ActionError(sentence, 'unknown', undefined, undefined, id)
     }
     await new Promise((done) => setTimeout(done, LOOK_EVERY))
@@ -184,5 +185,5 @@ function notDone({ diagnosticEventsXdr = [] }: rpc.Api.GetFailedTransactionRespo
   // The last one is the answer that came back to the caller.
   const refusal = codes.map((code) => refusedByCode(code, id)).findLast((found) => found !== undefined)
   const sentence = 'Someone else acted a moment before you, so nothing was changed. Look at the register and try again.'
-  return refusal ?? new ActionError(sentence, 'refused', undefined, undefined, id)
+  return refusal ?? new ActionError(sentence, 'other', undefined, undefined, id)
 }

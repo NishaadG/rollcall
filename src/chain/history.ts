@@ -3,7 +3,7 @@ import { explain } from './errors'
 import { ROLLCALL_ID, server } from './network'
 
 /** One line of a course's history, read from the network. The network gives each event an id that never changes. */
-export type Happened = { id: string; hash: string; at: number } & (
+export type Happened = { id: string; hash: string } & (
   | { kind: 'opened' }
   | { kind: 'joined'; family: string; seat: number; amount: bigint }
   | { kind: 'marked'; number: number; seats: number }
@@ -69,7 +69,7 @@ async function readPage(filters: rpc.Api.EventFilter[], startLedger: number, end
 function toLine(event: rpc.Api.EventResponse): Happened | undefined {
   const [name, , who] = event.topic.map((topic) => scValToNative(topic) as unknown) as [string, number, string]
   const data = scValToNative(event.value) as Record<string, never>
-  const line = { id: event.id, hash: event.txHash, at: Date.parse(event.ledgerClosedAt) / 1000 }
+  const line = { id: event.id, hash: event.txHash }
   switch (name) {
     case 'course_opened':
       return { ...line, kind: 'opened' }

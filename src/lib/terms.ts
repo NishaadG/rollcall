@@ -13,11 +13,20 @@ export interface Draft {
   silence: number
 }
 
-export const MOST_CLASSES = 400
-export const MOST_SEATS = 200
-const MOST_PENDING = 10
-const YEAR = 366 * 86_400
-const LARGEST_FEE = 10n ** 15n
+/** The contract's own limits, by the names they have there. */
+export const LIMITS = {
+  MOST_CLASSES: 400,
+  MOST_SEATS: 200,
+  /** How many classes can wait for objections at once. */
+  MOST_PENDING: 10,
+  /** The longest time any promise can be, in seconds. */
+  LONGEST: 366 * 86_400,
+  LARGEST_FEE: 10n ** 15n,
+  /** In bytes. */
+  LONGEST_NAME: 80,
+}
+export const { MOST_CLASSES, MOST_SEATS } = LIMITS
+const { MOST_PENDING, LONGEST, LARGEST_FEE, LONGEST_NAME } = LIMITS
 
 /** The same rules as `check` in the contract, with a reason for each, so nobody pays to be refused. */
 export function problems(t: Draft, now: number): string[] {
@@ -25,7 +34,8 @@ export function problems(t: Draft, now: number): string[] {
   const whole = (n: number, most: number) => Number.isInteger(n) && n >= 1 && n <= most
   return [
     nameLength === 0 && 'Give the course a name.',
-    nameLength > 80 && 'Use a shorter name. There is room for 80 plain letters, and for fewer in scripts such as Hindi or Chinese.',
+    nameLength > LONGEST_NAME &&
+      `Use a shorter name. There is room for ${LONGEST_NAME} plain letters, and for fewer in scripts such as Hindi or Chinese.`,
     (t.fee === undefined || t.fee <= 0n || t.fee > LARGEST_FEE) && 'Set the fee for one class, such as 20 or 12.50.',
     !whole(t.classes, MOST_CLASSES) && `A course has 1 to ${MOST_CLASSES} classes.`,
     t.fee !== undefined &&
@@ -33,11 +43,11 @@ export function problems(t: Draft, now: number): string[] {
       t.fee * BigInt(t.classes) > HANDOUT &&
       `A test account holds ${dollars(HANDOUT)}, so a whole course can cost no more than that here.`,
     !whole(t.seats, MOST_SEATS) && `A course has 1 to ${MOST_SEATS} seats.`,
-    t.starts > now + YEAR && 'The course has to start within a year.',
+    t.starts > now + LONGEST && 'The course has to start within a year.',
     t.starts + t.silence <= now && 'The start date is too far in the past.',
     t.gap < FLOORS.gap && `Leave at least ${duration(FLOORS.gap)} between two classes.`,
     t.objection < FLOORS.objection && `Give families at least ${duration(FLOORS.objection)} to object.`,
-    t.silence > YEAR && 'The longest silence allowed is a year.',
+    t.silence > LONGEST && 'The longest silence allowed is a year.',
     t.objection >= t.silence && 'The time to object must be shorter than the silence that ends the course.',
     t.gap >= t.silence && 'The silence that ends the course must be longer than the time between two classes.',
     Math.floor(t.objection / Math.max(1, t.gap)) >= MOST_PENDING &&

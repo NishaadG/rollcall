@@ -40,10 +40,12 @@ export function watchCourse(id: number) {
     reading++
     try {
       const state = await readCourse(id)
+      const { ledger = 0, now = 0 } = seen.state ?? {}
       // Replies can arrive out of order, and the network's computers are not all equally far. An older one must not undo a newer one.
-      if (turn < newest || state.now < (seen.state?.now ?? 0)) return
+      if (turn < newest || state.ledger < ledger) return
       newest = turn
-      show({ state, error: undefined, lost: false })
+      // The clock is a question of its own, so it can come from a computer that is a little behind.
+      show({ state: state.now < now ? { ...state, now } : state, error: undefined, lost: false })
     } catch (error) {
       if (turn > newest) show({ error: explain(error).message, lost: seen.state !== undefined })
     } finally {

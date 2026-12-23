@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Course, Seat } from '../src/chain/read'
-import { chapter, DEMO, loadStory, savedStory, saveStory, stepOf, type Story } from '../src/lib/story'
+import { chapter, DEMO, loadStory, mySeat, savedStory, saveStory, stepOf, type Story, updateStory } from '../src/lib/story'
 import { problems } from '../src/lib/terms'
 
 const FEE = 200_000_000n
@@ -10,7 +10,7 @@ const course = (change: Partial<Course> = {}): Course => ({
   terms: { school: 'C', name: 'Piano', token: 'T', fee: FEE, classes: 8, seats: 4, starts: 100n, gap: 10n, objection: 90n, silence: 120n },
   held: 0, last: 100n, seats: 3, pending: [], earned: 0n, collected: 0n, disputed: 0, removed: 0, stopped: false, ...change,
 })
-const step = (c: Course, seats: (Seat | undefined)[], now: number, clock = now, as = story) => stepOf(as, { course: c, seats, now }, clock)
+const step = (c: Course, seats: (Seat | undefined)[], now: number, clock = now, as = story) => stepOf(as, { course: c, seats, now }, [], clock)
 const [you, ben, cleo] = [seat('YOU'), seat('BEN'), seat('CLEO')]
 const all = [you, ben, cleo]
 const mark = (at: bigint, seats = 3) => ({ at, seats })
@@ -74,6 +74,20 @@ describe('the guided story', () => {
     expect(step(course({ held: 2, last: 130n, seats: 4, disputed: 1 }), [you, seat('SOMEONE', { from: 2 }), cleo], 140, 140, { ...story, kept: true })).toBe('wait')
   })
 
+  it('goes on when a stranger has taken the seat that the reader left', () => {
+    const after = { ...story, left: { from: 0, until: 2, not_held: 1, refund: String(7n * FEE) } }
+    const seats = [seat('SOMEONE', { from: 2 }), objected, cleo]
+    const c = { ...disputed, disputed: 2 }
+    expect(step(c, seats, 145, 145, after)).toBe('wait')
+    expect(step({ ...c, pending: [], earned: 4n * FEE }, seats, 251, 251, after)).toBe('home')
+    expect(mySeat(after, seats)).toEqual({ family: 'YOU', from: 0, until: 2, not_held: 1, refund: 7n * FEE })
+  })
+
+  it('does not ask the reader to object when Ben only left', () => {
+    const c = course({ held: 1, last: 110n, seats: 2, pending: [mark(110n, 2)] })
+    expect(step(c, [you, seat('BEN', { until: 1 }), cleo], 120)).toBe('wait')
+  })
+
   it('uses times the contract accepts', () => {
     expect(problems({ ...DEMO, name: 'Piano', starts: 1_000 }, 1_000)).toEqual([])
   })
@@ -94,7 +108,24 @@ describe('the saved story', () => {
     saveStory({ ...story, course: 7 })
     expect(loadStory(7)?.you).toBe('YOU')
   })
-  it.each(['{', '3', '[]', '{"course":1}', '{"course":"1","school":"S","you":"Y","ben":"B","stranger":"X"}'])('ignores damaged storage: %s', (saved) => {
+  it('remembers how the seat ended', () => {
+    const left = { from: 0, until: 2, not_held: 1, refund: '70' }
+    storage(JSON.stringify({ ...story, left }))
+    expect(loadStory(1)?.left).toEqual(left)
+  })
+  it('does not put an old story in the place of a newer one', () => {
+    const setItem = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ ...story, course: 8 }), setItem })
+    updateStory({ ...story, course: 7, kept: true })
+    expect(setItem).not.toHaveBeenCalled()
+    updateStory({ ...story, course: 8, kept: true })
+    expect(setItem).toHaveBeenCalledOnce()
+  })
+  const whole = '"school":"S","you":"Y","ben":"B","stranger":"X"'
+  it.each([
+    '{', '3', '[]', '{"course":1}', `{"course":"1",${whole}}`,
+    `{"course":1,${whole},"left":{"from":0,"until":2,"not_held":1,"refund":"x"}}`, `{"course":1,${whole},"left":null}`,
+  ])('ignores damaged storage: %s', (saved) => {
     storage(saved)
     expect(savedStory()?.course).not.toBe(1)
   })

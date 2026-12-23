@@ -1,17 +1,18 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { MONEY_ID } from '../chain/network'
 import { type Course, readCourses } from '../chain/read'
 import { nameOf } from '../lib/people'
 import { phase } from '../lib/register'
 import { courseHref, useTitle } from '../lib/route'
 import { type Listed, type School, schoolsOf } from '../lib/schools'
+import { useKeepFocus } from '../lib/useKeepFocus'
 import { count, dollars, short } from '../lib/words'
 
 const AT_FIRST = 8
 
 const SAYS = { running: 'Running', silent: 'Went silent', stopped: 'Ended early', finished: 'Finished' }
 
-/** The public record: what every school account promised, what it marked, and how often families objected. */
+/** The public record: what every school account promised, what it marked, and how many fees families took back because, they said, a class did not happen. */
 export function Courses() {
   const [read, setRead] = useState<{ now: number; courses: Listed[] }>()
   const [error, setError] = useState<string>()
@@ -28,7 +29,7 @@ export function Courses() {
     <section className="courses">
       <h1>Look a school up before you pay</h1>
       <p className="lead">
-        This lists what each school account promised, how many classes it marked, and how often families objected. A school can open a new
+        This lists what each school account promised, how many classes it marked, and how many fees families took back. A school can open a new
         account with a clean record, and anyone can open one and object, so treat it as a reason to ask, not as proof.
       </p>
       <p className="small">Every school here is a test. Nobody real is teaching these courses.</p>
@@ -50,9 +51,15 @@ export function Courses() {
 
 function Schools({ list, now }: { list: School[]; now: number }) {
   const [all, setAll] = useState(false)
+  const more = useKeepFocus(all)
   return (
     <>
-      {list.slice(0, all ? undefined : AT_FIRST).map(({ address, courses }) => <Record key={address} {...{ address, courses, now }} />)}
+      {list.slice(0, all ? undefined : AT_FIRST).map(({ address, courses }, i) => (
+        <Fragment key={address}>
+          {all && i === AT_FIRST && <p className="sr" ref={more} tabIndex={-1}>{count(list.length - AT_FIRST, 'more school')}</p>}
+          <Record {...{ address, courses, now }} />
+        </Fragment>
+      ))}
       {!all && list.length > AT_FIRST && (
         <p><button type="button" className="quiet" onClick={() => setAll(true)}>Show {count(list.length - AT_FIRST, 'more school')}</button></p>
       )}
@@ -70,7 +77,7 @@ function Record({ address, courses, now }: School & { now: number }) {
       <header>
         <h3 id={`s-${address}`}>{nameOf(address) ?? `School ${short(address)}`}</h3>
         <p>
-          {count(sum((course) => course.held), 'class', 'classes')} marked, {disputed === 0 ? 'none disputed' : `disputed ${count(disputed, 'time')}`}
+          {count(sum((course) => course.held), 'class', 'classes')} marked, {disputed === 0 ? 'none disputed' : `${count(disputed, 'fee')} taken back by families`}
           {removed > 0 && `, ended ${count(removed, 'seat')}`}
           {quiet > 0 && `, went silent on ${count(quiet, 'course')}`}
         </p>
