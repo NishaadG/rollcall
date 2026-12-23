@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { newPerson, type Person, type Role } from '../chain/people'
+import { findPasskeyFamily, newPasskeyFamily, newPerson, type Person, type Role } from '../chain/people'
 import { takeTestMoney } from '../chain/act'
 
-/** The test accounts this browser made. Their keys stay in this browser and only ever hold play money. */
+/** The test accounts this browser can act for. Their keys stay in this browser and only ever hold play money. */
 const KEY = 'rollcall.people'
 
 let people: Person[] = load()
@@ -51,6 +51,21 @@ export async function addPerson(name: string, role: Role): Promise<Person> {
   if (role === 'family') await takeTestMoney(person)
   save([...people, person])
   return person
+}
+
+/** Makes a passkey, opens an account that only it can spend from, and remembers here where that account is. */
+export async function addPasskeyFamily(name: string): Promise<Person> {
+  const family = await newPasskeyFamily(name)
+  save([...people, family])
+  return family
+}
+
+/** Finds a passkey's account again. The child's name was only ever in the browser, so a cleared one has to be told it. */
+export async function findFamily(name: string): Promise<Person> {
+  const found = await findPasskeyFamily()
+  const family = { ...found, name: name || nameOf(found.address) || 'Your child' }
+  save([...people.filter((p) => p.address !== family.address), family])
+  return family
 }
 
 /** Someone with no part in the course, to show that anyone at all can send the money home. */

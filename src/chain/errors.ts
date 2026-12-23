@@ -40,6 +40,8 @@ export function explain(error: unknown): ActionError {
   const text = error instanceof Error ? error.message : String(error)
   const reason = refusal(text)
   if (reason) return new ActionError(MEANING[reason] ?? reason, reason)
+  // The network checked a signature and did not like it: the wrong key, a change on the way, or one that is too old.
+  if (/Error\(Auth, /.test(text)) return new ActionError('The network did not accept that approval, so nothing was changed. Try again.')
   if (/transaction failed|sending the transaction failed|tx_?bad_?seq/i.test(text)) {
     return new ActionError('Someone else acted a moment before you, so nothing was changed. Look at the register and try again.')
   }

@@ -16,3 +16,12 @@ const EXPLORER = 'https://stellar.expert/explorer/testnet'
 export const txLink = (hash: string) => `${EXPLORER}/tx/${hash}`
 export const contractLink = (id: string) => `${EXPLORER}/contract/${id}`
 export const accountLink = (address: string) => `${EXPLORER}/account/${address}`
+
+/**
+ * What a passkey account is made of: the code of the account, and the contract that checks passkey signatures for it.
+ * Both were built from OpenZeppelin's audited Stellar library, and put on the test network, by the authors of Stellar's
+ * smart-account-kit. The account is version 0.8.0. The builds themselves were not part of the audit.
+ * https://github.com/stellar/smart-account-kit/blob/v0.11.1/docs/deployments-stellar-accounts-0.8-2026-10-25.md
+ */
+export const ACCOUNT_CODE = 'c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1'
+export const PASSKEY_CHECKER = 'CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F'
