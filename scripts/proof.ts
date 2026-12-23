@@ -97,6 +97,6 @@ const table = [
   ...steps.map(({ what, hash, link }) => `| ${what} | [${hash.slice(0, 8)}](${link}) |`),
 ].join('\n')
 const readme = readFileSync('README.md', 'utf8')
-const filled = readme.replace(/(<!-- proof -->\n)[^]*?(<!-- \/proof -->)/, (_, open, close) => `${open}${table}\n${close}`)
+const filled = readme.replace(/(<!-- proof -->\r?\n)[^]*?(<!-- \/proof -->)/, (_, open, close) => `${open}${table}\n${close}`)
 assert(filled.includes(table), 'README.md has lost its proof markers')
 writeFileSync('README.md', filled)
