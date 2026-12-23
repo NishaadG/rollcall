@@ -4,20 +4,21 @@ import type { CourseState } from '../chain/read'
 import type { Person } from '../chain/people'
 import { addPerson, aStranger, nameOf } from '../lib/people'
 import { canRefuse, nextClassAt, objectionsEnd, phase, silentAfter, whereMoneyIs, wouldReturn } from '../lib/register'
-import { count, dollars, duration, short } from '../lib/words'
+import { count, countdown, dollars, duration, short } from '../lib/words'
 import { Press } from './Press'
 import type { Action } from './useAction'
 
 interface Props {
   state: CourseState
-  now: number
+  /** The running clock, for countdowns and for what is about to be too late. */
+  clock: number
   people: Person[]
   action: Action
 }
 
 /** Everything that can be done to a course, for whoever is using this browser. */
-export function Actions({ state, now, people, action }: Props) {
-  const { course, seats } = state
+export function Actions({ state, clock, people, action }: Props) {
+  const { course, seats, now } = state
   const school = people.find((p) => p.address === course.terms.centre)
   const families = seats.flatMap((seat, n) => {
     const person = seat && seat.until === undefined && people.find((p) => p.address === seat.family)
@@ -27,26 +28,26 @@ export function Actions({ state, now, people, action }: Props) {
   const running = now_ === 'running'
   return (
     <div className="actions">
-      {school && <School {...{ state, now, action, school }} />}
+      {school && <School {...{ state, clock, action, school }} />}
       {families.map((family) => (
-        <Family key={family.n} {...{ state, now, action, ...family }} />
+        <Family key={family.n} {...{ state, clock, action, ...family }} />
       ))}
       {running && course.seats < course.terms.seats && <Join {...{ state, action }} />}
-      {(now_ === 'silent' || now_ === 'stopped') && course.seats > 0 && <Home {...{ state, now, action }} />}
+      {(now_ === 'silent' || now_ === 'stopped') && course.seats > 0 && <Home {...{ state, clock, action }} />}
       {now_ === 'finished' && !school && <p className="lead">Every class was held, so there is nothing to send back.</p>}
       {(now_ === 'silent' || now_ === 'stopped') && course.seats === 0 && !school && <p className="lead">This course is over, and nobody is owed anything.</p>}
-      {action.error && <p className="error" role="alert">{action.error}</p>}
+      {action.error && <p className="refusal" role="alert"><strong>Refused.</strong> {action.error}</p>}
     </div>
   )
 }
 
-function School({ state: { id, course, seats }, now, action, school }: Omit<Props, 'people'> & { school: Person }) {
+function School({ state: { id, course, seats, now }, clock, action, school }: Omit<Props, 'people'> & { school: Person }) {
   const [sure, setSure] = useState(false)
   const running = phase(course, now) === 'running'
   const { earned, open } = whereMoneyIs(course, now)
-  const soon = nextClassAt(course) - now
+  const opens = nextClassAt(course)
   const wait =
-    course.seats === 0 ? 'Nobody is enrolled yet' : soon > 0 ? `The next class can be marked in ${duration(soon)}` : undefined
+    course.seats === 0 ? 'Nobody is enrolled yet' : now < opens ? `The next class can be marked ${countdown(opens - clock)}` : undefined
   return (
     <section className="panel">
       <p className="role">You are {school.name}</p>
@@ -76,25 +77,25 @@ function School({ state: { id, course, seats }, now, action, school }: Omit<Prop
         ) : (
           <button type="button" className="text" onClick={() => setSure(true)}>End the course early</button>
         ))}
-      {running && course.seats > 0 && <EndSeat {...{ id, course, seats, now, action, school }} />}
+      {running && course.seats > 0 && <EndSeat {...{ id, course, seats, clock, action, school }} />}
       {!running && earned === 0n && open === 0n && <p>Everything you earned has been paid to you.</p>}
     </section>
   )
 }
 
-interface EndSeatProps extends Pick<Props, 'now' | 'action'>, Pick<CourseState, 'id' | 'course' | 'seats'> {
+interface EndSeatProps extends Pick<Props, 'clock' | 'action'>, Pick<CourseState, 'id' | 'course' | 'seats'> {
   school: Person
 }
 
 /** For a family that attends and then says it was not taught. The school pays for the choice, so it cannot profit by it. */
-function EndSeat({ id, course, seats, now, action, school }: EndSeatProps) {
+function EndSeat({ id, course, seats, clock, action, school }: EndSeatProps) {
   const [asked, setAsked] = useState(false)
   const [chosen, setChosen] = useState<number>()
   const taken = seats.flatMap((seat, n) => (seat && seat.until === undefined ? [{ seat, n }] : []))
   const target = taken.find(({ n }) => n === chosen) ?? taken[0]
   if (!target) return null
   if (!asked) return <button type="button" className="text" onClick={() => setAsked(true)}>End one family’s seat</button>
-  const back = wouldReturn(course, canRefuse(course, target.seat, now))
+  const back = wouldReturn(course, canRefuse(course, target.seat, clock))
   return (
     <div className="sure">
       <label>
@@ -116,10 +117,10 @@ interface FamilyProps extends Omit<Props, 'people'> {
   n: number
 }
 
-function Family({ state: { id, course }, now, action, person, seat, n }: FamilyProps) {
+function Family({ state: { id, course }, clock, action, person, seat, n }: FamilyProps) {
   const [chosen, setNotHeld] = useState(0)
   const [sure, setSure] = useState(false)
-  const most = canRefuse(course, seat, now)
+  const most = canRefuse(course, seat, clock)
   const notHeld = Math.min(chosen, most)
   const back = wouldReturn(course, notHeld)
   return (
@@ -189,8 +190,8 @@ function Join({ state, action }: Pick<Props, 'state' | 'action'>) {
   )
 }
 
-function Home({ state: { id, course, seats }, now, action }: Omit<Props, 'people'>) {
-  const wait = objectionsEnd(course) - now
+function Home({ state: { id, course, seats, now }, clock, action }: Omit<Props, 'people'>) {
+  const closes = objectionsEnd(course)
   const taken = seats.flatMap((seat, n) => (seat && seat.until === undefined ? [n] : []))
   return (
     <section className="panel">
@@ -204,7 +205,7 @@ function Home({ state: { id, course, seats }, now, action }: Omit<Props, 'people
       <Press
         action={action}
         name="home"
-        wait={wait > 0 ? `Families can object to the last class for ${duration(wait)} more` : undefined}
+        wait={now < closes ? `Families can still object to the last class. This opens ${countdown(closes - clock)}` : undefined}
         onPress={() => action.run('home', async () => sendMoneyHome(await aStranger(), id, taken))}
       >
         Send {dollars(whereMoneyIs(course, now).unused)} home to {count(taken.length, 'family', 'families')}

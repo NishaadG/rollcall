@@ -14,7 +14,7 @@ import { count, dollars, duration, short } from '../lib/words'
 
 export function CoursePage({ id }: { id: number }) {
   const { state, history, error, refresh } = useCourse(id)
-  const now = useNow(state?.now)
+  const clock = useNow(state?.now)
   const people = usePeople()
   const action = useAction(refresh)
   const [story] = useState(() => loadStory(id))
@@ -28,12 +28,12 @@ export function CoursePage({ id }: { id: number }) {
     )
   }
 
-  const { course, seats } = state
+  const { course, seats, now } = state
   const { terms } = course
   const guide = story && people.some((p) => p.address === story.you) ? story : undefined
   const now_ = phase(course, now)
   const status = {
-    running: `Running. A class is due within ${duration(silentAfter(course) - now)}`,
+    running: `Running. A class is due within ${duration(silentAfter(course) - clock)}`,
     silent: 'Over. The school went silent',
     stopped: 'Over. The school ended it early',
     finished: 'Finished. Every class was held',
@@ -57,8 +57,8 @@ export function CoursePage({ id }: { id: number }) {
           <span className={`status ${now_}`}>{status}</span>
         </p>
       </header>
-      {guide && <StoryCard {...{ story: guide, state, now, people, action }} />}
-      <Register course={course} seats={seats} now={now} nameOf={nameOf} caption={`Register for ${terms.name}`} />
+      {guide && <StoryCard {...{ story: guide, state, clock, people, action }} />}
+      <Register course={course} seats={seats} now={clock} nameOf={nameOf} caption={`Register for ${terms.name}`} />
       <div className="under">
         <div>
           <MoneyBar course={course} now={now} />
@@ -68,10 +68,10 @@ export function CoursePage({ id }: { id: number }) {
           {guide ? (
             <details>
               <summary>Every button, without the story</summary>
-              <Actions {...{ state, now, people, action }} />
+              <Actions {...{ state, clock, people, action }} />
             </details>
           ) : (
-            <Actions {...{ state, now, people, action }} />
+            <Actions {...{ state, clock, people, action }} />
           )}
           <History lines={history} nameOf={nameOf} />
         </div>

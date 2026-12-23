@@ -32,8 +32,36 @@ export function Home() {
           If the school stops teaching for longer than it promised, anyone can send the unused money home. It can only go to the families.
         </Rule>
       </section>
+      <section className="why" aria-labelledby="why-title">
+        <h2 id="why-title">It keeps happening</h2>
+        <ul className="facts">
+          <li>
+            <strong>14,411 students</strong>
+            India’s Enforcement Directorate alleges that one coaching chain closed 32 centres and left them without classes they had paid
+            for. <Source href="https://www.deccanherald.com/india/ed-files-chargesheet-against-fiitjee-director-couple-in-money-laundering-case-4183978">Deccan Herald, October 2026</Source>
+          </li>
+          <li>
+            <strong>5,619 complaints</strong>
+            About a single gym chain that shut in Hong Kong, over contracts worth almost HK$200 million.{' '}
+            <Source href="https://www.consumer.org.hk/en/press-release/p-top10-consumer-2025">Consumer Council, February 2025</Source>
+          </li>
+          <li>
+            <strong>S$6.69 million</strong>
+            Lost prepayments reported in Singapore in the first nine months of 2026, more than double all of 2025.{' '}
+            <Source href="https://sg.news.yahoo.com/consumer-protection-panel-proposes-cooling-034500441.html">The Straits Times, November 2026</Source>
+          </li>
+        </ul>
+        <p>
+          A right to a refund is worth little once the money is spent. Rollcall never lets a school hold fees for classes it has not given,
+          so there is nothing to win back.
+        </p>
+      </section>
     </>
   )
+}
+
+function Source({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="small" href={href} target="_blank" rel="noreferrer">{children}</a>
 }
 
 function Rule({ row, title, children }: { row: BoxKind[]; title: string; children: ReactNode }) {

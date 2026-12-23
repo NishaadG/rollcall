@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Course, Seat } from '../chain/read'
-import { boxes, type Box as BoxKind } from '../lib/register'
+import { boxes, type Box as BoxKind, phase } from '../lib/register'
 import { count, dollars, short } from '../lib/words'
 import { Box, MEANING } from './Box'
 
@@ -27,7 +27,7 @@ export function Register({ course, seats, now, nameOf, caption, small }: Props) 
   const numbers = Array.from({ length: Math.min(PAGE, classes - from) }, (_, i) => from + i)
 
   const rows = seats.flatMap((seat, n) => (seat ? [{ seat, n, row: boxes(course, seat, now) }] : []))
-  const free = course.terms.seats - course.seats
+  const free = phase(course, now) === 'running' ? course.terms.seats - course.seats : 0
   const shown = new Set<BoxKind>(rows.flatMap(({ row }) => row))
 
   return (
