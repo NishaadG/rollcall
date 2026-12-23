@@ -1,0 +1,85 @@
+{
+  "network": "testnet",
+  "ranAt": "2026-12-23T17:38:32.753Z",
+  "course": 14,
+  "account": "CCEDBHNWLT6RPEBHMS3JPQ3GZSR4JLDQKDXDIVSGMVXGEWMBUZBD3V5U",
+  "steps": [
+    {
+      "what": "The school opens course 14: 8 classes at $20",
+      "hash": "b5194bac2a6fa4092f3c0ca4cba999ec77d71da330be94e8dee9a57bff4d95ee",
+      "link": "https://stellar.expert/explorer/testnet/tx/b5194bac2a6fa4092f3c0ca4cba999ec77d71da330be94e8dee9a57bff4d95ee"
+    },
+    {
+      "what": "Ada's family pays $160, approved with the passkey",
+      "hash": "899b08d2ff5a8f661eafb6ddaa8c729165ed5f0091041ece9e845e7633eeb931",
+      "link": "https://stellar.expert/explorer/testnet/tx/899b08d2ff5a8f661eafb6ddaa8c729165ed5f0091041ece9e845e7633eeb931"
+    },
+    {
+      "what": "Ada's family sends $1 to Eve, approved with the passkey, to have an approval to steal",
+      "hash": "d539895e0a102054b41a47bf144ff189c8892dbb67833b93f357ea035d6f2a2d",
+      "link": "https://stellar.expert/explorer/testnet/tx/d539895e0a102054b41a47bf144ff189c8892dbb67833b93f357ea035d6f2a2d"
+    },
+    {
+      "what": "The school marks class 1",
+      "hash": "7b34e62272de8d354fb9783941c96214a47b6d03720ac0cbe6d2c639c63bfecc",
+      "link": "https://stellar.expert/explorer/testnet/tx/7b34e62272de8d354fb9783941c96214a47b6d03720ac0cbe6d2c639c63bfecc"
+    },
+    {
+      "what": "Ada's family leaves, approved with the passkey, and $140 comes back",
+      "hash": "582410a62b103ab943f9610dc398cc86d3cae8c9ecd2660e189881525a6f40eb",
+      "link": "https://stellar.expert/explorer/testnet/tx/582410a62b103ab943f9610dc398cc86d3cae8c9ecd2660e189881525a6f40eb"
+    }
+  ],
+  "refusals": [
+    {
+      "what": "the same approval is sent a second time",
+      "says": "nonce already exists"
+    },
+    {
+      "what": "an old approval of $1 is used to send $100",
+      "says": "contract error 3114"
+    },
+    {
+      "what": "another passkey signs in Ada's name",
+      "says": "failed secp256r1 verification"
+    },
+    {
+      "what": "another passkey signs in its own name for Ada's account",
+      "says": "contract error 3002"
+    },
+    {
+      "what": "the device did not check whose finger it was",
+      "says": "contract error 3117"
+    },
+    {
+      "what": "nobody touched the device",
+      "says": "contract error 3116"
+    },
+    {
+      "what": "the signature was for making a passkey, not for approving",
+      "says": "contract error 3113"
+    },
+    {
+      "what": "the approval was changed to name another website",
+      "says": "failed secp256r1 verification"
+    },
+    {
+      "what": "the key that pays the fees signs by itself",
+      "says": "contract error 3002"
+    },
+    {
+      "what": "the key that pays the fees opens the account again with another owner",
+      "says": "Error(Storage, ExistingValue)"
+    },
+    {
+      "what": "one bit of the signature is wrong, and the payment is sent regardless",
+      "says": "failed on the network",
+      "hash": "a343f46287a7b4753d41dfeae847dcce9fb375313bb8fa07f23e80ea8a25bfa9",
+      "link": "https://stellar.expert/explorer/testnet/tx/a343f46287a7b4753d41dfeae847dcce9fb375313bb8fa07f23e80ea8a25bfa9"
+    },
+    {
+      "what": "Eve's passkey looks for Ada's seat on the site",
+      "says": "Your passkey works, but it holds no seat in this course."
+    }
+  ]
+}
