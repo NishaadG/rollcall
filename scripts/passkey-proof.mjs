@@ -101,16 +101,16 @@ try {
   const forget = async () => {
     await inPage(() => localStorage.clear())
     await page.reload()
-    await page.getByRole('button', { name: 'I already have a seat here' }).click()
+    await page.getByRole('button', { name: 'I have used a passkey here before' }).click()
     assert.deepEqual(await saved(), [])
     assert.equal(await page.getByText('You are Ada’s parent').count(), 0)
   }
   await forget()
   await keepOnly(evesPasskey)
   await page.getByRole('button', { name: 'Find it with my passkey' }).click()
-  await page.getByText('it holds no seat in this course').waitFor()
+  await page.getByText('It holds no seat in this course').waitFor()
   await shot('4-wrong-passkey')
-  refusals.push({ what: "Eve's passkey looks for Ada's seat on the site", says: 'Your passkey works, but it holds no seat in this course.' })
+  refusals.push({ what: "Eve's passkey looks for Ada's seat on the site", says: 'Your passkey works. It holds no seat in this course.' })
   done("The browser is wiped, and Eve's passkey does not find Ada's seat")
 
   await forget()

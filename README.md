@@ -4,7 +4,7 @@
 
 Music lessons, swim school and exam coaching often want the whole fee up front. When one shuts, the money goes with it. Rollcall holds the fees in a contract on Stellar instead. Each class the school marks as held earns one class fee, once families have had time to object. Everything else stays with the families, who can take it back at any time. If the school goes silent, anyone can send the unused money home, and it can only go to the people who paid it.
 
-![The register after a school has shut. Three families, eight classes: two ticks each, one crossed out, and six classes refunded.](docs/register.png)
+![The register after a school has shut. Three families, eight classes: class 1 is ticked for all of them, class 2 is crossed out for the two families that objected, and the other six went back.](docs/register.png)
 
 ## Run it
 
@@ -27,7 +27,7 @@ Press **Try it with play money**. You play every part on the real test network:
 4. The school shuts. While its promised two minutes of silence run out, try to cheat. The contract refuses, and shows you its rule.
 5. As a complete stranger, send everyone's unused money home. Then, as the school, collect what nobody took back.
 
-Every payment, mark and refund is listed under **On the record**, with a link to its transaction. A refusal has no transaction, because the contract says no before anything is sent.
+Every payment, mark and refund is listed under **On the record**, with a link to its transaction. The network keeps that list for about a week, and the transactions stay on the explorer. A refusal has no transaction, because the contract says no before anything is sent.
 
 In a hurry? The first page links to a course that has already finished.
 
@@ -45,26 +45,26 @@ The last proof run is in [`docs/proof.json`](docs/proof.json). Running it again 
 <!-- proof -->
 | A school that goes silent | Transaction |
 |---|---|
-| The school opens a course of 8 classes at $20 each | [8a00d86a](https://stellar.expert/explorer/testnet/tx/8a00d86ac3f8a33294795b2587ff73c26f41a59ea3dc18a25de730d700d49678) |
-| Ada's family pays for all 8 classes | [847ff5c5](https://stellar.expert/explorer/testnet/tx/847ff5c56db7d38683d80181cc8a9343f6e78ac77dd3b97994a7233ccf02309f) |
-| Cleo's family pays for all 8 classes | [7450a098](https://stellar.expert/explorer/testnet/tx/7450a0985b16ef48fb6cad124380760fbef1e1d0a1f566948840b30faee17f1f) |
-| Ben's family pays for all 8 classes | [8aab70ab](https://stellar.expert/explorer/testnet/tx/8aab70abe6ab7efb9965f7cd41d4732597d286d91d063eeb7b97e58537984fb0) |
-| The school marks class 1 | [0b567c53](https://stellar.expert/explorer/testnet/tx/0b567c5370d5f790eee7891c4b1d2ce0a373e7254c6937c9fd8c6488a61c3c91) |
-| The school marks class 2, which did not happen | [b4ded801](https://stellar.expert/explorer/testnet/tx/b4ded8019074fe8fe03be55be5eca4b7da0582b72b2ec6fce9ee7767c1038ad0) |
-| Ben's family says class 2 did not happen, and leaves with that fee and every unused one | [3cfcfe76](https://stellar.expert/explorer/testnet/tx/3cfcfe769a03ba05e4517a1040c047230faf34ed91a9fdd3dabba215a445d1b5) |
-| The school went silent, so a stranger sends the unused money home | [e26aeb43](https://stellar.expert/explorer/testnet/tx/e26aeb43d252c710c5f81d9f9607106540dd3bc1050b74313fe10bb89600112d) |
-| The school collects the fees it earned | [e041fb9a](https://stellar.expert/explorer/testnet/tx/e041fb9a140996cc4176c20dd083005f121ddb62e5ef8dce7ef3d28419edaa1e) |
+| The school opens a course of 8 classes at $20 each | [ccb45853](https://stellar.expert/explorer/testnet/tx/ccb45853f74988003d1bc1aacd1d1fc8e00410e1f8b9340feddfe16f47f73405) |
+| Ben's family pays for all 8 classes | [75a8d8a1](https://stellar.expert/explorer/testnet/tx/75a8d8a19aa71c82c853aa3f752947c629cfaa1923771ed4e4c14d88b0ea91e1) |
+| Ada's family pays for all 8 classes | [fd3e01d6](https://stellar.expert/explorer/testnet/tx/fd3e01d602163ad51ecb6db24936a10e28f7e8c938e5e0eabec71a5763655218) |
+| Cleo's family pays for all 8 classes | [91c53407](https://stellar.expert/explorer/testnet/tx/91c534077c5ca4d31dc0f5c1e857accf3b92ec6d84e8f5f2e8ee6fa68de19a8a) |
+| The school marks class 1 | [6749b9f9](https://stellar.expert/explorer/testnet/tx/6749b9f98354e68b84e17501eea42355d1f358802a2f12f2341180ccd423d918) |
+| The school marks class 2, which did not happen | [b037f584](https://stellar.expert/explorer/testnet/tx/b037f584c33553e19060d3d1f38baba7ddbc570f3af1d911191aa12ab5b64c63) |
+| Ben's family says class 2 did not happen, and leaves with that fee and every unused one | [cbc3236e](https://stellar.expert/explorer/testnet/tx/cbc3236e0a171a1f513d41c78d29a1cd15909e9a12916ca3467b0459fe9ebfdf) |
+| The school went silent, so a stranger sends the unused money home | [4c15b2f3](https://stellar.expert/explorer/testnet/tx/4c15b2f3f63da39bc7698d9863a706ef301588765b38821a66f2dcea4422d7f1) |
+| The school collects the fees it earned | [87131bad](https://stellar.expert/explorer/testnet/tx/87131bad6998ad70944bc3064a2adc4390a70e202f6389d0b0a8a07671658982) |
 
 | A school that ends a seat, then the course | Transaction |
 |---|---|
-| Another school opens a course | [acd87319](https://stellar.expert/explorer/testnet/tx/acd87319607a496c57234abf6299005a72499bba289aed74b3a063653612da6c) |
-| Eva's family pays for all 8 classes | [4f7bc8cc](https://stellar.expert/explorer/testnet/tx/4f7bc8ccd1d1e8bd553d4f1a5ed51e46abb015fa27a7ad0a4cc0cfb079cd284d) |
-| Dev's family pays for all 8 classes | [31cbe3d0](https://stellar.expert/explorer/testnet/tx/31cbe3d06e4ad5a3b86959027d0b555db4712378019539ca08eaf367179b8d13) |
-| The school marks class 1 | [e4e536ba](https://stellar.expert/explorer/testnet/tx/e4e536bad6779335e26b6480580c374a57dbea04e00daaa7ab8a2b00a50da9e7) |
-| The school ends Dev's seat, and has to return everything that is not final | [904451df](https://stellar.expert/explorer/testnet/tx/904451dfdac3831d29dffc3513ca62d20785639b4ea7bc5252128113a04e0346) |
-| The school ends the course early | [a09fbbe8](https://stellar.expert/explorer/testnet/tx/a09fbbe84957da4e0d009d2456443da1b8ee6d0e849768a3776f2c6dab95d5ae) |
-| A stranger sends the unused money home | [362f658b](https://stellar.expert/explorer/testnet/tx/362f658b77d8d3f2ce6bd8cbcea2c7df43690e781efe4634547f98bbb9e5910f) |
-| The school collects the one fee it earned | [98759bab](https://stellar.expert/explorer/testnet/tx/98759bab060088d092a91c2c5c53ad23ff2bd2f99ec5441992d550f52b4bdadb) |
+| Another school opens a course | [7f10f288](https://stellar.expert/explorer/testnet/tx/7f10f2887d7c9b321d940f680bc0c8d60d8ad9ca8b231fad806e16bff915a5ee) |
+| Eva's family pays for all 8 classes | [5dfa0730](https://stellar.expert/explorer/testnet/tx/5dfa0730fecfd2b6a6cb694c08df89d011fe85aba2411a56cc341d06736594d7) |
+| Dev's family pays for all 8 classes | [ef93cb18](https://stellar.expert/explorer/testnet/tx/ef93cb181150f8a168286ab9ae6dca9c575a6828ae5dc25f8c1348570ec8fe91) |
+| The school marks class 1 | [0a1a5519](https://stellar.expert/explorer/testnet/tx/0a1a5519084793caf3e7b65df5dbacb8200d8796f0cfdd5bd0ba9163f1e33130) |
+| The school ends Dev's seat, and has to return everything that is not final | [4109f387](https://stellar.expert/explorer/testnet/tx/4109f38724701f0a92c903c954e3de5e395db77fd93f8a037c46aef2da33dd00) |
+| The school ends the course early | [269dcbcd](https://stellar.expert/explorer/testnet/tx/269dcbcd83b31e13b4eed0910e8b3694729a62b166ddc41137a4449add4ac4aa) |
+| A stranger sends the unused money home | [929343d6](https://stellar.expert/explorer/testnet/tx/929343d63eec2c88874670d19c26b464917f94fdf5fa5f87528912bdbe071cf6) |
+| The school collects the one fee it earned | [b849a4a3](https://stellar.expert/explorer/testnet/tx/b849a4a3a1e0226f99a303cf45ff1d8cdfb17772ecedb1fa4e58d6974087b553) |
 <!-- /proof -->
 
 ## The rules

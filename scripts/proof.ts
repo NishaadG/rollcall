@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { collect, type Done, leave, markClass, openCourse, removeSeat, sendMoneyHome, stopCourse, takeSeat, takeTestMoney } from '../src/chain/act'
+import { Client } from '../src/chain/contract.gen'
 import { ActionError } from '../src/chain/errors'
-import { MONEY_ID, ROLLCALL_ID, txLink } from '../src/chain/network'
+import { FLOORS, MONEY_ID, NETWORK, ROLLCALL_ID, txLink } from '../src/chain/network'
 import { newPerson, type Person } from '../src/chain/people'
 import { readBalance, readClock, readCourse } from '../src/chain/read'
 import { nextClassAt, objectionsEnd, phase, silentAfter } from '../src/lib/register'
@@ -124,6 +125,9 @@ async function stoppedCourse() {
   assert.deepEqual([course.held, course.disputed, course.removed, course.seats, course.stopped], [1, 0, 1, 0, true])
   return { id, steps, refusals }
 }
+
+const { result: floors } = await new Client({ ...NETWORK, contractId: ROLLCALL_ID }).floors()
+assert.deepEqual({ gap: Number(floors.gap), objection: Number(floors.objection) }, FLOORS, 'the site knows the shortest times this contract accepts')
 
 const [silent, stopped] = await Promise.all([silentCourse(), stoppedCourse()])
 console.log(`\nEvery balance matches. In the first course families paid ${dollars(FEE * 5n)} for classes, and the school received ${dollars(FEE * 5n)}.`)
