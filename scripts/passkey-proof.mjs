@@ -53,7 +53,7 @@ try {
   const { school, course, hash: opened } = await inPage(async () => {
     const { newPerson } = await import('/src/chain/people.ts')
     const { openCourse } = await import('/src/chain/act.ts')
-    const school = await newPerson('School', 'centre')
+    const school = await newPerson('School', 'school')
     const starts = Math.floor(Date.now() / 1000)
     const terms = { name: 'Piano for beginners', fee: 200_000_000n, classes: 8, seats: 4, starts, gap: 5, objection: 40, silence: 86_400 }
     const { value, hash } = await openCourse(school, terms)
@@ -70,7 +70,7 @@ try {
   await page.getByRole('button', { name: 'Make a passkey' }).click()
   await page.getByText('Ada’s account is open').waitFor()
   await shot('2-ready')
-  const saved = () => inPage(() => JSON.parse(localStorage.getItem('rollcall.people') ?? '[]'))
+  const saved = () => inPage(() => JSON.parse(localStorage.getItem(Object.keys(localStorage).find((key) => key.startsWith('rollcall.people'))) ?? '[]'))
   const [ada] = await saved()
   assert(ada.address.startsWith('C') && ada.passkey, 'the account is a contract with a passkey')
   assert.equal(await balance(ada.address), START)
@@ -127,6 +127,8 @@ try {
   const marked = await inPage(async ({ school, course }) => (await import('/src/chain/act.ts')).markClass(school, course), { school, course })
   done('The school marks class 1', marked.hash)
   await page.getByText('Class 1 marked for 1 family', { exact: true }).waitFor()
+  // The record and the register are read apart. If the register came second, the form would rightly ask again.
+  await page.getByText('$140 of what you paid is still yours').waitFor()
   await page.getByRole('button', { name: 'Leave, or say a class did not happen' }).click()
   await page.getByRole('button', { name: 'Leave and take $140 back' }).click()
   await page.locator('.history li', { hasText: 'Ada: got $140 back' }).waitFor()
