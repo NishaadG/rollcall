@@ -509,7 +509,7 @@ struct Expected {
     ended: bool,
 }
 
-/// Plays hundreds of random courses and compares every balance with a separate model after every step.
+/// Plays 60 random courses of 60 steps each and compares every balance with a separate model after every step.
 #[test]
 fn no_order_of_events_loses_or_creates_money() {
     for seed in 1..=60u64 {

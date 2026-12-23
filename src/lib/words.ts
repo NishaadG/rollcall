@@ -38,6 +38,9 @@ export function duration(seconds: number): string {
   return parts.join(' ') || '0 seconds'
 }
 
+/** A countdown for something the network has to confirm. It can only be a block behind once the time is up. */
+export const countdown = (seconds: number): string => (seconds > 0 ? `in ${duration(seconds)}` : 'in a moment')
+
 export const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 /** `GC2U…VVJP` */

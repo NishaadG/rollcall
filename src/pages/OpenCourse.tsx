@@ -2,7 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { openCourse } from '../chain/act'
 import { addPerson, usePeople } from '../lib/people'
 import { courseHref, go } from '../lib/route'
-import { type Draft, MOST_CLASSES, MOST_SEATS, problems, warnings } from '../lib/terms'
+import { type Draft, MOST_CLASSES, MOST_SEATS, mostRefused, problems, warnings } from '../lib/terms'
 import { count, dollars, duration, parseDollars } from '../lib/words'
 
 const DAY = 86_400
@@ -119,6 +119,13 @@ export function OpenCourse() {
                 <ul>{warn.map((line) => <li key={line}>{line}</li>)}</ul>
               </div>
             )}
+            <div className="warn">
+              <h3>You should know</h3>
+              <p>
+                A family can leave at any time. If it says the latest classes did not happen, it gets those fees back too: up to{' '}
+                {count(mostRefused(draft), 'class', 'classes')}, or {dollars(draft.fee * BigInt(mostRefused(draft)))}.
+              </p>
+            </div>
           </>
         ) : tried ? (
           <ul className="error" role="alert">{wrong.map((line) => <li key={line}>{line}</li>)}</ul>

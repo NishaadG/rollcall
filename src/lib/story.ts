@@ -1,5 +1,5 @@
 import type { CourseState } from '../chain/read'
-import { canRefuse, openMarks, phase, whereMoneyIs } from './register'
+import { canRefuse, phase, whereMoneyIs } from './register'
 
 /** The accounts that play the parts, by address. Seats are 0 for the reader's child, 1 for Ben and 2 for Cleo. */
 export interface Story {
@@ -32,7 +32,7 @@ export type Step =
 export const STEPS = ['Pay', 'Take the roll', 'Object', 'The school shuts', 'Money comes home'] as const
 
 /** The story follows what is on the network, so it is right after a reload, a slow reader or a button pressed twice. */
-export function stepOf({ course, seats }: Pick<CourseState, 'course' | 'seats'>, now: number): Step {
+export function stepOf({ course, seats, now }: Omit<CourseState, 'id'>, clock: number): Step {
   const running = phase(course, now) === 'running'
   if (!running) {
     if (course.seats > 0) return 'home'
@@ -43,7 +43,7 @@ export function stepOf({ course, seats }: Pick<CourseState, 'course' | 'seats'>,
   const ben = seats[BEN]
   if (course.disputed > 0 || !ben || ben.until !== undefined) return 'wait'
   if (course.held === 1) return 'fake'
-  return openMarks(course, now).length > 0 && canRefuse(course, ben, now) > 0 ? 'object' : 'late'
+  return canRefuse(course, ben, clock) > 0 ? 'object' : 'late'
 }
 
 /** Which of the five headings a step belongs to. */

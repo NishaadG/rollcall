@@ -45,7 +45,11 @@ export function useCourse(id: number): Live {
   return { state: state?.id === id ? state : undefined, history, error, refresh }
 }
 
-/** The network's clock, moved on every second between readings. */
+/**
+ * The network's clock, moved on every second between readings. It is for countdowns, and for anything that is about to
+ * be too late. It can run a few seconds ahead of the newest block, so whether something is allowed yet has to be judged
+ * by the time in the reading itself.
+ */
 export function useNow(read: number | undefined): number {
   const [now, setNow] = useState(read ?? 0)
   useEffect(() => {

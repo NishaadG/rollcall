@@ -1,7 +1,7 @@
-import { HANDOUT } from '../chain/network'
+import { FLOORS, HANDOUT } from '../chain/network'
 import { count, dollars, duration } from './words'
 
-/** What a centre fills in. Times are in seconds. */
+/** What a school fills in. Times are in seconds. */
 export interface Draft {
   name: string
   fee: bigint | undefined
@@ -35,7 +35,8 @@ export function problems(t: Draft, now: number): string[] {
     !whole(t.seats, MOST_SEATS) && `A course has 1 to ${MOST_SEATS} seats.`,
     t.starts > now + YEAR && 'The course has to start within a year.',
     t.starts + t.silence <= now && 'The start date is too far in the past.',
-    t.gap < 1 && 'Leave some time between two classes.',
+    t.gap < FLOORS.gap && `Leave at least ${duration(FLOORS.gap)} between two classes.`,
+    t.objection < FLOORS.objection && `Give families at least ${duration(FLOORS.objection)} to object.`,
     t.silence > YEAR && 'The longest silence allowed is a year.',
     t.objection >= t.silence && 'The time to object must be shorter than the silence that ends the course.',
     t.gap >= t.silence && 'The silence that ends the course must be longer than the time between two classes.',
@@ -49,10 +50,14 @@ export function warnings(t: Pick<Draft, 'classes' | 'gap' | 'objection' | 'silen
   const day = 86_400
   return [
     t.objection < day &&
-      `Families have only ${duration(t.objection)} to say that a class did not happen. After that the fee is the centre's.`,
-    t.silence > 60 * day && `If the centre shuts without a word, families wait ${duration(t.silence)} for their money.`,
+      `Families have only ${duration(t.objection)} to say that a class did not happen. After that the fee belongs to the school.`,
+    t.silence > 60 * day && `If the school shuts without a word, families wait ${duration(t.silence)} for their money.`,
     t.gap * t.classes < 7 * day &&
       t.classes > 1 &&
-      `The centre could mark all ${count(t.classes, 'class', 'classes')} within ${duration(t.gap * (t.classes - 1))}.`,
+      `The school could mark all ${count(t.classes, 'class', 'classes')} within ${duration(t.gap * (t.classes - 1))}.`,
   ].filter((line) => typeof line === 'string')
 }
+
+/** The most classes a family can say did not happen at once, going by how quickly they can be marked. */
+export const mostRefused = (t: Pick<Draft, 'classes' | 'gap' | 'objection'>): number =>
+  Math.min(t.classes, Math.ceil(t.objection / t.gap))

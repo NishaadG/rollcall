@@ -26,7 +26,7 @@ export function History({ lines, nameOf }: { lines: Happened[]; nameOf: Name }) 
     <section className="history" aria-labelledby="history-title">
       <h2 id="history-title">On the record</h2>
       {lines.length === 0 ? (
-        <p className="lead">The network keeps the details of each step for about a week, and there are none this recent.</p>
+        <p className="lead">Nothing to show. A new step takes a few seconds to appear, and the network drops the details after about a week.</p>
       ) : (
         <ol>
           {lines.map((line, i) => (

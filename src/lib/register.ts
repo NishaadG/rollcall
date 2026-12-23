@@ -5,7 +5,7 @@ import type { Course, Seat } from '../chain/read'
  *
  * - `blank`: not held yet. The family's money, still in the contract.
  * - `pencil`: marked as held, but the family can still say it did not happen.
- * - `ink`: held. The centre has earned this fee.
+ * - `ink`: held. The school has earned this fee.
  * - `refused`: marked, but the family said it did not happen. The fee went back.
  * - `returned`: never used. The fee went back when the seat ended.
  * - `before`: held before this family joined, so it never paid for it.
@@ -15,9 +15,9 @@ export type Box = 'blank' | 'pencil' | 'ink' | 'refused' | 'returned' | 'before'
 export type Phase =
   /** Classes can still be held. */
   | 'running'
-  /** The centre has been silent for longer than it promised. */
+  /** The school has been silent for longer than it promised. */
   | 'silent'
-  /** The centre ended the course early. */
+  /** The school ended the course early. */
   | 'stopped'
   /** Every class was held. */
   | 'finished'
@@ -62,9 +62,9 @@ export interface Money {
   unused: bigint
   /** For classes that can still be objected to. */
   open: bigint
-  /** Earned by the centre and waiting for it to collect. */
+  /** Earned by the school and waiting for it to collect. */
   earned: bigint
-  /** Already paid to the centre. */
+  /** Already paid to the school. */
   collected: bigint
 }
 

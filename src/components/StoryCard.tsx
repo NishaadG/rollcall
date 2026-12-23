@@ -6,30 +6,31 @@ import { nextClassAt, objectionsEnd, silentAfter, whereMoneyIs, wouldReturn } fr
 import { go, courseHref } from '../lib/route'
 import { startStory } from '../lib/startStory'
 import { BEN, chapter, CLEO, stepOf, type Story, STEPS, YOU } from '../lib/story'
-import { dollars, duration } from '../lib/words'
+import { countdown, dollars, duration } from '../lib/words'
 import { Press } from './Press'
 import type { Action } from './useAction'
 
 interface Props {
   story: Story
   state: CourseState
-  now: number
+  /** The running clock, for countdowns. */
+  clock: number
   people: Person[]
   action: Action
 }
 
 /** Walks through one course from paying to getting the money back. The reader plays every part. */
-export function StoryCard({ story, state, now, people, action }: Props) {
-  const { id, course, seats } = state
-  const step = stepOf(state, now)
+export function StoryCard({ story, state, clock, people, action }: Props) {
+  const { id, course, seats, now } = state
+  const step = stepOf(state, clock)
   const who = (address: string) => people.find((p) => p.address === address)
   const [school, you, ben, stranger] = [who(story.school), who(story.you), who(story.ben), who(story.stranger)]
   if (!school || !you || !ben || !stranger) return null
 
   const { fee, classes, objection, silence } = course.terms
   const next = course.held + 1
-  const soon = nextClassAt(course) - now
-  const waitForClass = soon > 0 ? `The next class can be marked in ${duration(soon)}` : undefined
+  const opens = nextClassAt(course)
+  const waitForClass = now < opens ? `The next class can be marked ${countdown(opens - clock)}` : undefined
   const mark = () => action.run('mark', () => markClass(school, id))
   const mine = seats[YOU]
   const left = chapter(step)
@@ -71,7 +72,7 @@ export function StoryCard({ story, state, now, people, action }: Props) {
         {step === 'object' && (
           <Part as="Ben’s parent" title="Ben waited outside a locked door">
             <p>
-              A pencil tick is not final. For {duration(objectionsEnd(course) - now)} more, you can say the class did not happen. You get
+              A pencil tick is not final. For {duration(objectionsEnd(course) - clock)} more, you can say the class did not happen. You get
               that fee back with every unused one, and Ben’s seat ends.
             </p>
             <Press action={action} name="object" onPress={() => action.run('object', () => leave(ben, id, BEN, course.held - 1))}>
@@ -91,14 +92,23 @@ export function StoryCard({ story, state, now, people, action }: Props) {
           </Part>
         )}
         {step === 'wait' && (
-          <Part as="nobody" title="The school shuts, and nobody answers the phone">
+          <Part as="out of luck, or so it seems" title="The school shuts, and nobody answers the phone">
             <p>
               Its terms promise a class at least every {duration(Number(silence))}. Once that passes in silence, the course is over. There
               is no form to fill in and nobody to convince.
             </p>
             <p className="clock" role="timer">
-              <strong>{duration(silentAfter(course) + 1 - now)}</strong> until the course ends by itself
+              The course ends by itself <strong>{countdown(silentAfter(course) + 1 - clock)}</strong>
             </p>
+            <p>While you wait, try to cheat. Neither of these should work.</p>
+            <div className="row">
+              <Press action={action} name="early" quiet onPress={() => action.run('early', () => sendMoneyHome(stranger, id, taken(state)))}>
+                Send the money home early
+              </Press>
+              <Press action={action} name="return" quiet onPress={() => action.run('return', () => takeSeat(ben, id, FREE))}>
+                Bring Ben back for more free classes
+              </Press>
+            </div>
           </Part>
         )}
         {step === 'home' && (
@@ -115,18 +125,28 @@ export function StoryCard({ story, state, now, people, action }: Props) {
         )}
         {step === 'collect' && (
           <Part as="the school" title="A fair school still gets what it earned">
-            <p>Nobody objected to these classes in time, so their fees are yours. Shutting early only costs you the classes you did not teach.</p>
+            <p>Nobody objected to these classes in time, so their fees are yours. What you lose by shutting is the classes you never held.</p>
             <Press action={action} name="collect" onPress={() => action.run('collect', () => collect(school, id))}>
               Collect {dollars(whereMoneyIs(course, now).earned)}
             </Press>
           </Part>
         )}
-        {step === 'end' && <End paid={mine ? fee * BigInt(classes - mine.from) : 0n} back={mine?.refund ?? 0n} school={course.collected} />}
+        {step === 'end' && (
+          <End
+            paid={mine ? fee * BigInt(classes - mine.from) : 0n}
+            back={mine?.refund ?? 0n}
+            school={course.collected}
+            missed={mine !== undefined && mine.not_held === 0 && course.disputed > 0 ? fee : 0n}
+          />
+        )}
       </div>
-      {action.error && <p className="error" role="alert">{action.error}</p>}
+      {action.error && <p className="refusal" role="alert"><strong>Refused.</strong> {action.error}</p>}
     </section>
   )
 }
+
+/** A seat nobody has in the story. */
+const FREE = 3
 
 /** Every seat that still has a family in it. */
 const taken = ({ seats }: CourseState): number[] =>
@@ -142,7 +162,7 @@ function Part({ as, title, children }: { as: string; title: string; children: Re
   )
 }
 
-function End({ paid, back, school }: { paid: bigint; back: bigint; school: bigint }) {
+function End({ paid, back, school, missed }: { paid: bigint; back: bigint; school: bigint; missed: bigint }) {
   return (
     <>
       <p className="role">You are done</p>
@@ -150,9 +170,15 @@ function End({ paid, back, school }: { paid: bigint; back: bigint; school: bigin
         {paid > 0n ? `You paid ${dollars(paid)} and got ${dollars(back)} back` : 'Everyone got their unused money back'}
       </h2>
       <p>
-        The school shut and still kept {dollars(school)} for the classes it taught. Nobody had to sue it, find it or trust it. Every step
-        is under “On the record” with its proof.
+        The school kept {dollars(school)}, for the classes nobody objected to in time. Nobody had to find it, sue it or trust it. Every
+        step is under “On the record” with its proof.
       </p>
+      {missed > 0n && (
+        <p>
+          Look at class 2, though. It never happened, but only Ben’s family said so. Your own {dollars(missed)} for it went to the school.
+          Rollcall gives you the time to object. It cannot do it for you.
+        </p>
+      )}
       <p className="row">
         <StartButton again />
         <a className="button quiet" href="#/open">Open a course with your own terms</a>

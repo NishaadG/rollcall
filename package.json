@@ -1,7 +1,7 @@
 {
   "name": "rollcall",
   "version": "0.1.0",
-  "description": "Prepaid class fees that a coaching centre earns one class at a time, on Stellar.",
+  "description": "Prepaid class fees that a school earns one class at a time, on Stellar.",
   "license": "MIT",
   "private": true,
   "type": "module",
