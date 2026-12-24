@@ -8,7 +8,7 @@ Music lessons, swim school and exam coaching often want the whole fee up front. 
 
 ![The register after a school has shut. Three families, eight classes: class 1 is ticked for all of them, class 2 is crossed out for the two families that objected, and the other six went back.](docs/register.png)
 
-## Run it
+## How to run
 
 You need [Node](https://nodejs.org) 22.12 or newer. Nothing else: no wallet, no keys, no Rust.
 
