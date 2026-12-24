@@ -249,8 +249,9 @@ legend { padding: 0 0 0.3rem; }
   .open header { grid-column: 1 / -1; }
 }
 @media (max-width: 43.99rem) {
-  .cover nav { margin-left: -0.6rem; width: 100%; flex-wrap: wrap; gap: 0; }
-  .cover nav a { padding-inline: 0.6rem; font-size: 0.95rem; }
+  .cover-row { row-gap: 0.35rem; padding-block: 0.6rem 0.35rem; }
+  .cover nav { margin-left: -0.6rem; width: calc(100% + 1.2rem); flex-wrap: wrap; gap: 0; }
+  .cover nav a { padding: 0.5rem 0.6rem; font-size: clamp(0.85rem, 4vw, 0.95rem); }
   .register .who { padding-inline: 0.8rem 0.6rem; max-width: 9rem; }
   .register .name { display: block; overflow: hidden; text-overflow: ellipsis; }
   .register .who-money { display: block; font-size: 0.8rem; font-weight: 400; color: var(--soft); }

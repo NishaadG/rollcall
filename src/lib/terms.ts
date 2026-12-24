@@ -44,7 +44,7 @@ export function problems(t: Draft, now: number): string[] {
       `A test account holds ${dollars(HANDOUT)}, so a whole course can cost no more than that here.`,
     !whole(t.seats, MOST_SEATS) && `A course has 1 to ${MOST_SEATS} seats.`,
     t.starts > now + LONGEST && 'The course has to start within a year.',
-    t.starts + t.silence <= now && 'The start date is too far in the past.',
+    t.silence > 0 && t.starts + t.silence <= now && 'The start date is too far in the past.',
     t.gap < FLOORS.gap && `Leave at least ${duration(FLOORS.gap)} between two classes.`,
     t.objection < FLOORS.objection && `Give families at least ${duration(FLOORS.objection)} to object.`,
     t.silence > LONGEST && 'The longest silence allowed is a year.',

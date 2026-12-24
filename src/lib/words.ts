@@ -52,3 +52,7 @@ export const short = (address: string): string => `${address.slice(0, 4)}…${ad
 /** `3`, `3 and 4` or `3, 4 and 5` */
 export const listed = (items: (string | number)[]): string =>
   items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`
+
+/** `5 January 2027`, on this device's calendar. */
+export const date = (seconds: number): string =>
+  new Date(seconds * 1000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })

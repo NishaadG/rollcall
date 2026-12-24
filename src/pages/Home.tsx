@@ -56,7 +56,7 @@ export function Home() {
         <h2 id="why-title">It keeps happening</h2>
         <ul className="facts">
           <Fact where="Singapore">
-            People reported losing S$6.69 million in prepayments in the first nine months of 2026. In all of 2025 it was S$2.71 million.{' '}
+            People reported losing S$6.69 million in prepayments, across all trades, in the first nine months of 2026. In all of 2025 it was S$2.71 million.{' '}
             <Source href="https://sg.news.yahoo.com/consumer-protection-panel-proposes-cooling-034500441.html">The Straits Times, November 2026</Source>
           </Fact>
           <Fact where="Hong Kong">

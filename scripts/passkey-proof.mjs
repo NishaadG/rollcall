@@ -3,15 +3,15 @@
  * browser is then wiped, the seat is found again with the passkey alone, and the refund is checked. After that it tries
  * to get at the money without the passkey. The transactions go to `docs/passkey-proof.json`. Takes about three minutes.
  *
- * It needs the site running (`npm run dev`) and Playwright, which this project does not install:
- *   SITE=http://localhost:5173 PLAYWRIGHT_FROM=/a/project/package.json CHROME=/path/to/chrome node scripts/passkey-proof.mjs
+ * `npm run proof:passkey` starts the site by itself and uses the Chrome on this computer. For another Chromium, give its
+ * path in CHROME. For pictures of every step, give a folder in SHOTS.
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
 
-const { SITE = 'http://localhost:5173', PLAYWRIGHT_FROM = import.meta.url, CHROME, SHOTS } = process.env
-const { chromium } = createRequire(PLAYWRIGHT_FROM)('playwright')
+const { CHROME, SHOTS } = process.env
 
 const DOLLAR = 10_000_000n
 const START = 10_000n * DOLLAR
@@ -24,7 +24,11 @@ const done = (what, hash) => {
   console.log(`ok  ${what}${hash ? `\n    ${LINK}${hash}` : ''}`)
 }
 
-const browser = await chromium.launch({ executablePath: CHROME })
+// The page must not reload when this run saves its result. A passkey also needs the name localhost, not a number.
+const site = await createServer({ logLevel: 'error', server: { host: 'localhost', port: 5199, hmr: false, watch: null } })
+await site.listen()
+const SITE = site.resolvedUrls.local[0].replace(/\/$/, '')
+const browser = await chromium.launch(CHROME ? { executablePath: CHROME } : { channel: 'chrome' })
 try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 1100 } })).newPage()
   page.setDefaultTimeout(90_000)
@@ -110,7 +114,6 @@ try {
   await page.getByRole('button', { name: 'Find it with my passkey' }).click()
   await page.getByText('It holds no seat in this course').waitFor()
   await shot('4-wrong-passkey')
-  refusals.push({ what: "Eve's passkey looks for Ada's seat on the site", says: 'Your passkey works. It holds no seat in this course.' })
   done("The browser is wiped, and Eve's passkey does not find Ada's seat")
 
   await forget()
@@ -149,6 +152,7 @@ try {
   console.log(`\nEvery balance matches, and all ${refusals.length} attempts without the right passkey were refused.`)
 } finally {
   await browser.close()
+  await site.close()
 }
 
 /** Runs in the page. Tries to spend Ada's money in every way that does not have her passkey approve that very payment. */

@@ -43,6 +43,7 @@ In a hurry? The first page links to a course that has already finished.
 | A course works on the test network from payment to refund, and the balances match | `npm run proof` plays two with new accounts, compares each balance, and stops at the first mismatch | 2 min |
 | The contract refuses to pay early, to reopen, or to give an account a second seat | The same run tries it and needs each refusal | |
 | No order of events loses or creates money | `cargo test` plays 60 random runs of 150 steps, with several courses at once and accounts that get frozen. A second version of the rules works out every answer and balance first, and the contract has to match | 1 min, plus the first build |
+| A seat held with a passkey can only be spent by that passkey | `npm run proof:passkey` takes a seat in a real browser with a pretend fingerprint reader, wipes the browser, finds the seat again, and then tries eleven ways around the passkey. It needs Chrome | 2 min |
 | Nobody can move the money anywhere else | [`lib.rs`](contracts/rollcall/src/lib.rs) has five calls that pay out: `leave`, `remove`, `claim` and `give_back` pay only the family that paid, and `collect` pays only the school. There is no admin and no upgrade | 5 min |
 
 The last proof run is in [`docs/proof.json`](docs/proof.json). Running it again replaces that file and these tables with your own transactions. The refusals are in the file too, without a link, because a refusal never becomes a transaction.
@@ -74,7 +75,7 @@ The last proof run is in [`docs/proof.json`](docs/proof.json). Running it again 
 
 ## The rules
 
-The school fixes these when it opens a course, and nobody can change them afterwards: the fee, the number of classes, the shortest time between two classes, how long families have to object, and how long it may go silent.
+The school fixes these when it opens a course, and nobody can change them afterwards: the fee, the number of classes, the number of seats, the first day of classes, the shortest time between two classes, how long families have to object, and how long it may go silent.
 
 | When | What the contract does |
 |---|---|
@@ -94,10 +95,10 @@ Why does saying so end the seat? There is no judge here, so both sides need a re
 | **Real** | Both contracts, running on Stellar's test network. Every payment, mark and refund you make is a public transaction |
 | **Play** | The money. Anyone can take $10,000 of it for free. The Rollcall contract is written for Stellar's token standard, but it has only run with this token and, in the tests, with Stellar's built-in one |
 | **Short** | The times. Demo courses use seconds. This deployment allows gaps of 5 seconds and 30 seconds to object. One for real use needs hours and days, which are set when it is deployed |
-| **Not done** | An audit. A way back for a family that loses its passkey. Reminders to check the register. A way to pay in local money |
+| **Not done** | An audit. A way back for a family that loses its passkey, or for a school that loses its key: a school's test account is only in its browser, and without it nobody can collect the fees it earned. The families' money still goes home. Reminders to check the register. A way to pay in local money |
 | **Not known** | Whether schools will accept it. None uses it yet. Online tutors on Preply and italki already get paid only after each lesson is confirmed, which is the closest thing to evidence there is |
 
-A family can hold its seat with a passkey instead of a quick test account. Its money then sits in a [smart account](https://github.com/OpenZeppelin/stellar-contracts) that only the passkey can spend from, and the passkey alone finds it again after the browser is cleared. [`docs/passkey-proof.json`](docs/passkey-proof.json) is a run of that on the test network, with twelve attempts to get around it. What to know before trusting it:
+A family can hold its seat with a passkey instead of a quick test account. Its money then sits in a [smart account](https://github.com/OpenZeppelin/stellar-contracts) that only the passkey can spend from, and the passkey alone finds it again after the browser is cleared. [`docs/passkey-proof.json`](docs/passkey-proof.json) is a run of that on the test network, with eleven attempts to get around it. What to know before trusting it:
 
 - The library behind the account was audited. The copy running on the test network and the code in this site were not.
 - There is no spare key. Delete the passkey and the money stays where it is.
@@ -107,7 +108,7 @@ A family can hold its seat with a passkey instead of a quick test account. Its m
 
 And some things Rollcall cannot do at all:
 
-- **It cannot see a classroom.** A family that never looks pays for whatever the school marks, as fast as the terms let it mark.
+- **It cannot see a classroom.** A family that never looks pays for whatever the school marks, as fast as the terms let it mark. A failing school could also keep its course open by marking a false class now and then. A family that notices can object, or leave at any time.
 - **It cannot stop every free ride.** A family can attend, wrongly say the latest classes did not happen, and get those fees back. Each account gets one seat in a course, once, but the same family could join again with a new account. The school sees who it is teaching, and can end a seat.
 - **It cannot tell two accounts from two people.** The counts on the Courses page are a reason to ask, not proof.
 - **It cannot override a token.** Most companies that issue digital dollars can freeze them. A token that charges the sender extra on every payment is not supported: the contract cannot notice it when a family pays in, and refunds would then eat into the other courses that use the same token. This site only shows courses paid in its own play money.
@@ -115,7 +116,7 @@ And some things Rollcall cannot do at all:
 
 ## Why this problem
 
-- In Singapore, people reported S$6.69 million in lost prepayments in the first nine months of 2026, against S$2.71 million in all of 2025 ([The Straits Times, November 2026](https://sg.news.yahoo.com/consumer-protection-panel-proposes-cooling-034500441.html)).
+- In Singapore, people reported S$6.69 million in lost prepayments, across all trades, in the first nine months of 2026, against S$2.71 million in all of 2025 ([The Straits Times, November 2026](https://sg.news.yahoo.com/consumer-protection-panel-proposes-cooling-034500441.html)).
 - When one Hong Kong gym and beauty chain closed without warning, the Consumer Council received 5,619 complaints with claims of almost HK$200 million ([Consumer Council, February 2025](https://www.consumer.org.hk/en/press-release/p-top10-consumer-2025)).
 - India's Enforcement Directorate alleges that one coaching chain closed 32 centres between May 2024 and February 2025, leaving 14,411 students without classes they had paid for ([Deccan Herald, October 2026](https://www.deccanherald.com/india/ed-files-chargesheet-against-fiitjee-director-couple-in-money-laundering-case-4183978)). This is the agency's allegation in a chargesheet, not a court finding.
 
@@ -129,9 +130,13 @@ That shows the arrangement exists, not that a school would choose Rollcall.
 
 ## Others working on this
 
-Paying a school lesson by lesson is not a new idea. China's central bank digital currency has [a scheme that does it](https://english.www.gov.cn/statecouncil/ministries/202209/09/content_WS631a9350c6d0a757729dfc9e.html). Singapore [requires private schools that hold its EduTrust certificate](https://www.tpgateway.gov.sg/resources/information-for-private-education-institutions-(peis)/protection-of-course-fees) to insure the fees their students pay, which protects families in ordinary money and is further along than this. On Stellar, [Tuitio](https://github.com/tetedu/tuitio-contract) releases tuition term by term with an administrator for disputes, and [OrbitPay](https://github.com/vanmuse/orbitpay) releases prepaid periods by the clock.
+Paying a school lesson by lesson is not a new idea. China's central bank digital currency has [a scheme that does it](https://english.www.gov.cn/statecouncil/ministries/202209/09/content_WS631a9350c6d0a757729dfc9e.html). Singapore [requires private schools that hold its EduTrust certificate](https://www.tpgateway.gov.sg/resources/information-for-private-education-institutions-(peis)/protection-of-course-fees) to insure the fees their students pay, which protects families in ordinary money and is further along than this. On Stellar, [Tuitio](https://github.com/tetedu/tuitio-contract) is the closest. A school there states that a term was taught, there is a window to dispute it, and if nobody does, anyone can release the money. So marking first and leaving time to object is not new either. [OrbitPay](https://github.com/vanmuse/orbitpay) releases prepaid periods by the clock.
 
-Unlike those two Stellar projects, Rollcall works class by class for a whole group, and it ends a course when the school goes silent.
+What Rollcall does differently from Tuitio:
+
+- **There is no administrator.** In Tuitio, administrators approve schools and decide disputes. Here a family that objects gets its fee back at once and gives up its seat, so there is nothing to decide.
+- **It counts classes, not terms**, for a whole group in one course. Each family can object for itself.
+- **Silence ends a course.** In both, a family can take back what has not been taught. Here it does not have to notice: if the school marks nothing for longer than it promised, anyone can send every family its unused money.
 
 ## The code
 
@@ -142,7 +147,7 @@ Unlike those two Stellar projects, Rollcall works class by class for a whole gro
 | [`src/chain`](src/chain) | Reading from and writing to the network. The two `.gen.ts` files are generated from the contracts |
 | [`src/lib`](src/lib) | What the register shows, the story's steps, the rules for terms. Tested in [`tests`](tests) |
 | [`src/pages`](src/pages), [`src/components`](src/components) | The site, in React. It has no server |
-| [`scripts/proof.ts`](scripts/proof.ts) | The proof run |
+| [`scripts`](scripts) | The two proof runs |
 
 ```sh
 npm test            # the site's logic

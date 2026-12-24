@@ -38,6 +38,7 @@ export function Courses() {
       {read && real.length + quick.length === 0 && <p>No course has been opened yet. <a href="#/open">Open the first one</a>.</p>}
       {real.length > 0 && <h2 className="sr">Courses with real terms</h2>}
       <Schools list={real} now={now} />
+      {read && real.length === 0 && quick.length > 0 && <p>No course with times of days or weeks is open yet. <a href="#/open">Open one</a>.</p>}
       {quick.length > 0 && (
         <section className="courses">
           <h2>Quick tests</h2>
@@ -87,7 +88,7 @@ function Record({ address, courses, now }: School & { now: number }) {
           <li key={id}>
             <a href={courseHref(id)}>{course.terms.name}</a>
             <span>{course.held} of {course.terms.classes} classes at {dollars(course.terms.fee)}</span>
-            <span className={`status ${phase(course, now)}`}>{SAYS[phase(course, now)]}</span>
+            <span className={`status ${phase(course, now)}`}>{now < Number(course.terms.starts) ? 'Not begun yet' : SAYS[phase(course, now)]}</span>
           </li>
         ))}
       </ul>

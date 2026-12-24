@@ -13,7 +13,7 @@ import { useTitle } from '../lib/route'
 import { savedSteps } from '../lib/saved'
 import { loadStory } from '../lib/story'
 import { useCourse, useNow } from '../lib/useCourse'
-import { count, countdown, dollars, duration, short } from '../lib/words'
+import { count, countdown, date, dollars, duration, short } from '../lib/words'
 
 export function CoursePage({ id }: { id: number }) {
   const { state, history, historyError, error, lost, refresh } = useCourse(id)
@@ -88,8 +88,10 @@ export function CoursePage({ id }: { id: number }) {
 /** Whether classes can still be held, and if not, why. */
 function Standing({ state: { course, now }, clock }: { state: CourseState; clock: number }) {
   const standing = phase(course, now)
+  const starts = Number(course.terms.starts)
+  const ends = countdown(silentAfter(course) + 1 - clock)
   const says = {
-    running: `Running. Without another class, it ends ${countdown(silentAfter(course) + 1 - clock)}`,
+    running: now < starts ? `Classes start ${countdown(starts - clock)}. Without one, it ends ${ends}` : `Running. Without another class, it ends ${ends}`,
     silent: 'Over. The school went silent',
     stopped: 'Over. The school ended it early',
     finished: 'Finished. Every class was marked as held',
@@ -97,11 +99,12 @@ function Standing({ state: { course, now }, clock }: { state: CourseState; clock
   return <span className={`status ${standing}`}>{says}</span>
 }
 
-function Promises({ terms }: { terms: { gap: bigint; objection: bigint; silence: bigint } }) {
+function Promises({ terms }: { terms: { starts: bigint; gap: bigint; objection: bigint; silence: bigint } }) {
   return (
     <section className="promises" aria-labelledby="promises-title">
       <h2 id="promises-title">What the school promised</h2>
       <ul>
+        <li>The first day of classes is {date(Number(terms.starts))}.</li>
         <li>Classes are at least {duration(Number(terms.gap))} apart.</li>
         <li>Families have {duration(Number(terms.objection))} to say that a class did not happen.</li>
         <li>After {duration(Number(terms.silence))} without a class, the course is over and anyone can send the unused money back.</li>

@@ -48,6 +48,11 @@ describe('terms a school can set', () => {
     expect(fine(bad)).toBe(false)
   })
 
+  it('says nothing about the start date when only the silence is missing', () => {
+    expect(problems({ ...weekly, silence: 0 }, NOW).join()).toMatch(/silence/)
+    expect(problems({ ...weekly, silence: 0 }, NOW).join()).not.toMatch(/start date/)
+  })
+
   it('tells families about terms that favour the school', () => {
     expect(warnings({ ...weekly, gap: 5, objection: 45, silence: 300 })).toHaveLength(2)
     expect(warnings({ ...weekly, silence: 90 * DAY })).toEqual([expect.stringContaining('90 days')])

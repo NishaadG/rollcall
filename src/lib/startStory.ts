@@ -1,7 +1,7 @@
 import { openCourse, takeSeat } from '../chain/act'
 import { readClock } from '../chain/read'
 import { addPerson } from './people'
-import { DEMO, saveStory } from './story'
+import { DEMO, HEAD_START, saveStory } from './story'
 
 /** What the reader sees while the course is being set up. */
 export const SETTING_UP = [
@@ -20,10 +20,10 @@ export async function startStory(tell: (step: number) => void): Promise<number> 
     addPerson('Cleo', 'family'),
     addPerson('A stranger', 'visitor'),
   ])
-  const [school, starts] = await Promise.all([schoolReady, readClock()])
+  const [school, now] = await Promise.all([schoolReady, readClock()])
   tell(1)
   const [{ value: course }, [you, ben, cleo, stranger]] = await Promise.all([
-    openCourse(school, { ...DEMO, name: 'Piano for beginners', starts }),
+    openCourse(school, { ...DEMO, name: 'Piano for beginners', starts: now + HEAD_START }),
     others,
   ])
   tell(2)

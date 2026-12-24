@@ -8,7 +8,7 @@ import { addPerson, usePeople } from '../lib/people'
 import { courseHref, go, useTitle } from '../lib/route'
 import { type Draft, MOST_CLASSES, MOST_SEATS, mostRefused, problems, warnings } from '../lib/terms'
 import { useHere } from '../lib/useHere'
-import { count, dollars, duration, parseDollars } from '../lib/words'
+import { count, date, dollars, duration, parseDollars } from '../lib/words'
 
 const DAY = 86_400
 const SIZES = { second: 1, minute: 60, hour: 3_600, day: DAY } as const
@@ -23,6 +23,11 @@ const PRESETS: { name: string; gap: Span; objection: Span; silence: Span }[] = [
 
 const seconds = ({ n, size }: Span) => (/^\d{1,6}$/.test(n.trim()) ? Number(n) * SIZES[size] : Number.NaN)
 
+/** The day on this device's calendar, as a date field writes it. */
+const dayOf = (at: Date) => [at.getFullYear(), at.getMonth() + 1, at.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+/** When that day begins here, in seconds. Not a number while the field is empty. */
+const beginningOf = (day: string) => new Date(`${day}T00:00`).getTime() / 1000
+
 /** `quick` starts with times short enough to watch, for someone coming from the guided story. */
 export function OpenCourse({ quick }: { quick: boolean }) {
   useTitle('Open a course')
@@ -34,17 +39,22 @@ export function OpenCourse({ quick }: { quick: boolean }) {
   const [fee, setFee] = useState('20')
   const [classes, setClasses] = useState('12')
   const [seats, setSeats] = useState('10')
+  const [first, setFirst] = useState(() => dayOf(new Date()))
   const [times, setTimes] = useState(PRESETS[quick ? 2 : 0]!)
   const [tried, setTried] = useState(false)
   const [doing, setDoing] = useState<string>()
   const [trouble, setTrouble] = useState<ActionError>()
 
+  const today = dayOf(new Date())
+  /** A course that begins today can have its first class at once. */
+  const later = first > today
+  const now = Math.floor(Date.now() / 1000)
   const draft: Draft = {
     name,
     fee: parseDollars(fee),
     classes: Number(classes),
     seats: Number(seats),
-    starts: 0,
+    starts: later ? beginningOf(first) : now,
     gap: seconds(times.gap),
     objection: seconds(times.objection),
     silence: seconds(times.silence),
@@ -52,7 +62,8 @@ export function OpenCourse({ quick }: { quick: boolean }) {
   const badTimes = [draft.gap, draft.objection, draft.silence].some(Number.isNaN)
   const wrong = [
     ...(school.trim() ? [] : ['Say who is teaching.']),
-    ...(badTimes ? ['Write each time as a whole number.'] : problems(draft, 0)),
+    ...(first < today ? ['Choose today or a later day for the first class.'] : []),
+    ...(badTimes ? ['Write each time as a whole number.'] : problems(draft, now)),
   ]
   const warn = wrong.length === 0 ? warnings(draft) : []
 
@@ -65,8 +76,8 @@ export function OpenCourse({ quick }: { quick: boolean }) {
       setDoing('Opening an account for the school')
       const teacher = mine.find((p) => p.name === school.trim()) ?? (await addPerson(school.trim(), 'school'))
       setDoing('Writing the course on the network')
-      // The network's own time, because the clock on this device may be wrong.
-      const starts = await readClock()
+      // The network's own time for a course that begins now, because the clock on this device may be wrong.
+      const starts = later ? draft.starts : await readClock()
       const { value } = await openCourse(teacher, { ...draft, starts, name: name.trim(), fee: draft.fee })
       if (here.current) go(courseHref(value))
     } catch (e) {
@@ -100,6 +111,7 @@ export function OpenCourse({ quick }: { quick: boolean }) {
           <label>Classes<input type="number" min="1" max={MOST_CLASSES} value={classes} onChange={(e) => setClasses(e.target.value)} /></label>
           <label>Seats<input type="number" min="1" max={MOST_SEATS} value={seats} onChange={(e) => setSeats(e.target.value)} /></label>
         </div>
+        <label>First day of classes<input type="date" min={today} value={first} onChange={(e) => setFirst(e.target.value)} /></label>
         <div className="presets" role="group" aria-label="Fill in usual times">
           {PRESETS.map((preset) => (
             <button key={preset.name} type="button" className="chip" aria-pressed={times.name === preset.name} onClick={() => setTimes(preset)}>{preset.name}</button>
@@ -121,7 +133,8 @@ export function OpenCourse({ quick }: { quick: boolean }) {
               <strong>{dollars(draft.fee * BigInt(draft.classes))}</strong>. For each class it holds, the school is paid {dollars(draft.fee)} per family,
               once {duration(draft.objection)} have passed without an objection.
             </p>
-            <p>If there is no class for {duration(draft.silence)}, the course ends and anyone can send the unused money back to the families.</p>
+            {later && <p>Classes start on <strong>{date(draft.starts)}</strong>. A family that leaves before then gets everything back.</p>}
+            <p>If there is {later && 'then '}no class for {duration(draft.silence)}, the course ends and anyone can send the unused money back to the families.</p>
             {warn.length > 0 && (
               <div className="warn">
                 <h3>Families should know</h3>

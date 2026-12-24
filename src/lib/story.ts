@@ -6,6 +6,8 @@ import { parseDollars } from './words'
 
 /** Real courses would use days. These are seconds, so the whole story fits in a few minutes. */
 export const DEMO = { fee: parseDollars('20')!, classes: 8, seats: 4, gap: 10, objection: 90, silence: 120 }
+/** Classes start this many seconds after the course opens. The silence is counted from then, so a slow reader has time to pay. */
+export const HEAD_START = 45
 
 /** The accounts that play the parts in one course, by address. */
 export interface Story {

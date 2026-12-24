@@ -3,7 +3,7 @@ import { collect, leave, markClass, sendMoneyHome, takeSeat } from '../chain/act
 import type { Happened } from '../chain/history'
 import type { Person } from '../chain/people'
 import type { CourseState } from '../chain/read'
-import { closesAt, freeSeat, nextClassAt, objectedByOthers, objectionsEnd, phase, silentAfter, takenSeats, whereMoneyIs, wouldReturn } from '../lib/register'
+import { closesAt, freeSeat, objectedByOthers, objectionsEnd, phase, silentAfter, takenSeats, tooSoon, whereMoneyIs, wouldReturn } from '../lib/register'
 import { chapter, mySeat, seatOf, stepOf, type Story, STEPS, updateStory } from '../lib/story'
 import { countdown, dollars, duration, listed } from '../lib/words'
 import { Press } from './Press'
@@ -40,8 +40,7 @@ export function StoryCard({ story: saved, cast, state, history, clock, action }:
 
   const { fee, classes, objection, silence } = course.terms
   const latest = course.held
-  const opens = nextClassAt(course)
-  const waitForClass = now < opens ? `The next class can be marked ${countdown(opens - clock)}` : undefined
+  const waitForClass = tooSoon(course, now, clock)
   const mark = () => action.run('mark', (tell) => markClass(school, id, tell))
   /** Says that this class and any later ones did not happen, and accepts the ones before it. */
   const object = (family: Person, from: number) => {
@@ -166,6 +165,7 @@ export function StoryCard({ story: saved, cast, state, history, clock, action }:
                 Bring Ben back for more free classes
               </Press>
             </div>
+            <p>Then look under “On the record” below. Each line opens your own transaction on a public explorer.</p>
           </Part>
         )}
         {step === 'home' && (

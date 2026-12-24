@@ -1,5 +1,6 @@
 import type { Happened } from '../chain/history'
 import type { Course, Seat } from '../chain/read'
+import { countdown } from './words'
 
 export type Seats = (Seat | undefined)[]
 
@@ -130,6 +131,12 @@ export function whereMoneyIs(course: Course, now: number): Money {
 /** When the next thing can happen, in the network's seconds. */
 export const nextClassAt = (course: Course): number =>
   Number(course.held === 0 ? course.last : course.last + course.terms.gap)
+/** Why the next class cannot be marked yet, if it cannot. `now` is the network's time and `clock` is the running one. */
+export function tooSoon(course: Course, now: number, clock: number): string | undefined {
+  const opens = nextClassAt(course)
+  if (now >= opens) return undefined
+  return `${course.held === 0 ? 'Classes start' : 'The next class can be marked'} ${countdown(opens - clock)}`
+}
 export const silentAfter = (course: Course): number => Number(course.last + course.terms.silence)
 /** When the newest class can no longer be objected to, or 0 if none can. */
 export const objectionsEnd = (course: Course): number =>

@@ -21,7 +21,7 @@ export function How() {
       </header>
       <Part title="One course, start to finish">
         <p>
-          A school publishes a course: the fee for a class, how many classes, how long families have to object, and how long it may go
+          A school publishes a course: the fee for a class, how many classes, the first day, how long families have to object, and how long it may go
           quiet. Families pay for the whole course into a contract on Stellar, a public network. The contract is a small program that holds
           the money and follows those terms. Nobody can edit it, including the people who wrote it.
         </p>
@@ -50,7 +50,7 @@ export function How() {
       <Part title="What it cannot do">
         <ul className="list">
           <li>It cannot see a classroom. It only knows what the school marks and what families say.</li>
-          <li>It cannot object for you. A family that never looks pays for whatever the school marks, as fast as the terms let it mark.</li>
+          <li>It cannot object for you. A family that never looks pays for whatever the school marks, as fast as the terms let it mark. A failing school could also keep its course open by marking a false class now and then.</li>
           <li>It cannot stop a family from unfairly taking back classes still in pencil, up to ten of them. That ends the seat, but the same family could join again with a new account.</li>
           <li>It cannot tell one person with two accounts from two people, so read the counts on the Courses page as a reason to ask, not as proof.</li>
           <li>It cannot override a token. A company that issues real digital dollars can usually freeze them, here as anywhere. A token that charges the sender extra on every payment is not supported.</li>
@@ -61,7 +61,7 @@ export function How() {
           <li>The contracts are real and running on Stellar’s public test network: <A id={ROLLCALL_ID}>Rollcall</A> and <A id={MONEY_ID}>the play money</A>.</li>
           <li>Every payment, mark and refund you make here is a real transaction with a public record.</li>
           <li>The money is play money that anyone can take for free. The contract is written for Stellar’s token standard, but it has only run with this token and, in tests, with Stellar’s built-in one.</li>
-          <li>Quick test accounts are kept in this browser. Clear it and they are gone.</li>
+          <li>Quick test accounts are kept in this browser. Clear it and they are gone. A school only has this kind, and without it nobody can collect the fees it earned. The families’ money still goes home.</li>
           <li>A seat held with a passkey can be found again after the browser is cleared. Delete the passkey and nobody can get the money out, not even us. It works only at this web address.</li>
           <li>The passkey prompt does not say what you are approving, so you are trusting this page to ask for what it shows.</li>
           <li>Demo courses use seconds where a real one would use days. This contract allows gaps of 5 seconds and 30 seconds to object. One for real use should be deployed with far longer minimums.</li>
@@ -72,9 +72,11 @@ export function How() {
       <Part title="Others working on this">
         <p>
           The idea of paying a school lesson by lesson is not new. China’s central bank digital currency has <Out href="https://english.www.gov.cn/statecouncil/ministries/202209/09/content_WS631a9350c6d0a757729dfc9e.html">a scheme that does it</Out>, and <Out href="https://www.tpgateway.gov.sg/resources/information-for-private-education-institutions-(peis)/protection-of-course-fees">Singapore</Out> requires
-          private schools that hold its EduTrust certificate to insure the fees their students pay. On Stellar, <Out href="https://github.com/tetedu/tuitio-contract">Tuitio</Out> releases tuition term by term, and an administrator settles
-          disputes. <Out href="https://github.com/vanmuse/orbitpay">OrbitPay</Out> releases prepaid periods by the clock. Unlike those two, Rollcall works class by class for
-          a whole group, and it ends a course when the school goes silent.
+          private schools that hold its EduTrust certificate to insure the fees their students pay. On Stellar, <Out href="https://github.com/tetedu/tuitio-contract">Tuitio</Out> is the closest: a school states that a term was taught, and if nobody disputes it in time, anyone can release the money. Administrators approve schools and decide disputes. <Out href="https://github.com/vanmuse/orbitpay">OrbitPay</Out> releases prepaid periods by the clock.
+        </p>
+        <p>
+          Rollcall has no administrator, because an objection settles itself: the fee goes back and the seat ends. It counts classes, not
+          terms, for a whole group at once. And when a school goes silent, anyone can send every family its unused money.
         </p>
       </Part>
     </article>

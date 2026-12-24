@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Happened } from '../src/chain/history'
 import type { Course, Seat } from '../src/chain/read'
-import { boxes, canRefuse, closesAt, freeSeat, objectedByOthers, openMarks, phase, takenSeats, whereMoneyIs, wouldReturn } from '../src/lib/register'
+import { boxes, canRefuse, closesAt, freeSeat, objectedByOthers, openMarks, phase, takenSeats, tooSoon, whereMoneyIs, wouldReturn } from '../src/lib/register'
 
 const FEE = 200_000_000n
 
@@ -15,6 +15,15 @@ const course = (change: Partial<Course> = {}, terms: Partial<Course['terms']> = 
 const seat = (change: Partial<Seat> = {}): Seat => ({ family: 'F', from: 0, until: undefined, not_held: 0, refund: 0n, ...change })
 const line = (...args: Parameters<typeof boxes>) =>
   boxes(...args).map((b) => ({ blank: '_', pencil: 'p', ink: 'x', refused: 'R', returned: '<', before: '.' })[b]).join('')
+
+describe('a class that cannot be marked yet', () => {
+  it('waits for the first day, and after that for the time between two classes', () => {
+    expect(tooSoon(course(), 99, 97)).toBe('Classes start in 3 seconds')
+    expect(tooSoon(course(), 100, 100)).toBeUndefined()
+    expect(tooSoon(course({ held: 1, last: 130n }), 139, 139)).toBe('The next class can be marked in 1 second')
+    expect(tooSoon(course({ held: 1, last: 130n }), 140, 140)).toBeUndefined()
+  })
+})
 
 describe('a row of the register', () => {
   const marks = [{ at: 130n, seats: 2 }, { at: 140n, seats: 2 }]

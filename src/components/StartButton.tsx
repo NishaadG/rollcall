@@ -30,7 +30,7 @@ export function StartButton({ again }: { again?: boolean }) {
       <p className="sr" role="status">{busy && SETTING_UP[step]}</p>
       {busy && (
         <div className="setting-up">
-          <p><strong>Setting up a real course. This takes about 15 seconds.</strong></p>
+          <p><strong>Setting up a real course. This takes about 20 seconds.</strong></p>
           <ol className="steps">
             {SETTING_UP.map((name, i) => (
               <li key={name} className={i < step ? 'done' : undefined} aria-current={i === step ? 'step' : undefined}>

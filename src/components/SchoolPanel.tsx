@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { collect, markClass, removeSeat, stopCourse } from '../chain/act'
 import type { Person } from '../chain/people'
 import { nameOf } from '../lib/people'
-import { canRefuse, nextClassAt, phase, takenSeats, whereMoneyIs, wouldReturn } from '../lib/register'
+import { canRefuse, phase, takenSeats, tooSoon, whereMoneyIs, wouldReturn } from '../lib/register'
 import { useKeepFocus } from '../lib/useKeepFocus'
-import { countdown, dollars, short } from '../lib/words'
+import { dollars, short } from '../lib/words'
 import type { PanelProps } from './Actions'
 import { Press } from './Press'
 
@@ -15,9 +15,7 @@ export function SchoolPanel({ state, clock, action, school }: PanelProps & { sch
   const place = useKeepFocus(sure)
   const running = phase(course, now) === 'running'
   const { earned, open } = whereMoneyIs(course, now)
-  const opens = nextClassAt(course)
-  const wait =
-    course.seats === 0 ? 'Nobody is enrolled yet' : now < opens ? `The next class can be marked ${countdown(opens - clock)}` : undefined
+  const wait = course.seats === 0 ? 'Nobody is enrolled yet' : tooSoon(course, now, clock)
   return (
     <section className="panel">
       <p className="role">You are {school.name}</p>

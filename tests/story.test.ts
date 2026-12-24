@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Course, Seat } from '../src/chain/read'
-import { chapter, DEMO, loadStory, mySeat, savedStory, saveStory, stepOf, type Story, updateStory } from '../src/lib/story'
+import { chapter, DEMO, HEAD_START, loadStory, mySeat, savedStory, saveStory, stepOf, type Story, updateStory } from '../src/lib/story'
 import { problems } from '../src/lib/terms'
 
 const FEE = 200_000_000n
@@ -89,7 +89,7 @@ describe('the guided story', () => {
   })
 
   it('uses times the contract accepts', () => {
-    expect(problems({ ...DEMO, name: 'Piano', starts: 1_000 }, 1_000)).toEqual([])
+    expect(problems({ ...DEMO, name: 'Piano', starts: 1_000 + HEAD_START }, 1_000)).toEqual([])
   })
 })
 
