@@ -35,8 +35,8 @@ export const server = new PatientServer(RPC_URL, { timeout: 15_000 })
 export const NETWORK = { networkPassphrase: PASSPHRASE, rpcUrl: RPC_URL, server }
 
 /** The two contracts in `contracts/`, as deployed from this repository. */
-export const ROLLCALL_ID = 'CAB25Z367ZPPCANIGDJGS33ATFEN2FS5ZLYDVJ5WTQISYO7ERMSVL53E'
-export const MONEY_ID = 'CDD6NQP2IAYNKAQH4WE3VEXELR47OC65EFLVCN5XLTPOS4DVL7WOMZTQ'
+export const ROLLCALL_ID = 'CA6M7R47XPF7SUQO3VUSMQMBGML6KWBJF5YR7M5XMHWVGFMQVKDUZA2L'
+export const MONEY_ID = 'CDNNL5BY4OZNEBAPDETDCSBTINQBNGZWEP4JIT55TQJK64KDDIJGE77S'
 
 /** The shortest times this copy of the contract accepts, in seconds. They were fixed when it was deployed. */
 export const FLOORS = { gap: 5, objection: 30 }

@@ -1,33 +1,33 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-24T01:55:18.591Z",
-  "course": 19,
-  "account": "CCM4TZBPQBDMSTEBGMSYJEX7CJBIAA7Q4QH5STJLX4PX66TIBN3LAVSK",
+  "ranAt": "2026-12-24T03:55:35.074Z",
+  "course": 2,
+  "account": "CCJB7P4QHGEYV52TMIRIJUKE3NMF6X5WP7U52VGSUNWDSDJPEG7OAHJO",
   "steps": [
     {
-      "what": "The school opens course 19: 8 classes at $20",
-      "hash": "555f09b3cf8fea5552c120baebb01322d536b5a66f164f405a9609673812aa20",
-      "link": "https://stellar.expert/explorer/testnet/tx/555f09b3cf8fea5552c120baebb01322d536b5a66f164f405a9609673812aa20"
+      "what": "The school opens course 2: 8 classes at $20",
+      "hash": "99383360664829950e19f202874efc9e12df0c1fe470fea255f48e43db6578e1",
+      "link": "https://stellar.expert/explorer/testnet/tx/99383360664829950e19f202874efc9e12df0c1fe470fea255f48e43db6578e1"
     },
     {
       "what": "Ada's family pays $160, approved with the passkey",
-      "hash": "8662dd71ecb474ff9c6057412f02de122cd3a1214cfcf333b91d1071c6ce1bd9",
-      "link": "https://stellar.expert/explorer/testnet/tx/8662dd71ecb474ff9c6057412f02de122cd3a1214cfcf333b91d1071c6ce1bd9"
+      "hash": "e5d5dcce794ac2eb381fc683dfaa04b08ff0b3c9609a967a43aa78409b5cd208",
+      "link": "https://stellar.expert/explorer/testnet/tx/e5d5dcce794ac2eb381fc683dfaa04b08ff0b3c9609a967a43aa78409b5cd208"
     },
     {
       "what": "Ada's family sends $1 to Eve, approved with the passkey, to have an approval to steal",
-      "hash": "0b55571c62969e354fe80e1e16fced5b9fd5c58bfd5d565cc89df8e412a2e34c",
-      "link": "https://stellar.expert/explorer/testnet/tx/0b55571c62969e354fe80e1e16fced5b9fd5c58bfd5d565cc89df8e412a2e34c"
+      "hash": "a3dc4ff64bae32defc5eaf50ea2d24f467a42ceeec24c7bc467c8a34ca92f646",
+      "link": "https://stellar.expert/explorer/testnet/tx/a3dc4ff64bae32defc5eaf50ea2d24f467a42ceeec24c7bc467c8a34ca92f646"
     },
     {
       "what": "The school marks class 1",
-      "hash": "5b6864ade6d50dfd9769827e6d7ef83553762efa5a934926061daa84890af54b",
-      "link": "https://stellar.expert/explorer/testnet/tx/5b6864ade6d50dfd9769827e6d7ef83553762efa5a934926061daa84890af54b"
+      "hash": "074a7fe0611fd2b130a18060682d5195c9beaabb9e6673b19dcb5fee5138f8c3",
+      "link": "https://stellar.expert/explorer/testnet/tx/074a7fe0611fd2b130a18060682d5195c9beaabb9e6673b19dcb5fee5138f8c3"
     },
     {
       "what": "Ada's family leaves, approved with the passkey, and $140 comes back",
-      "hash": "20a1f6f1d2864fce5261b592cb48a9428c6f96b460599bf84283e7d09c762976",
-      "link": "https://stellar.expert/explorer/testnet/tx/20a1f6f1d2864fce5261b592cb48a9428c6f96b460599bf84283e7d09c762976"
+      "hash": "ff2143e22229036250d1c637f74e2dc0d7c86ae8246e625181cdbe613b3552db",
+      "link": "https://stellar.expert/explorer/testnet/tx/ff2143e22229036250d1c637f74e2dc0d7c86ae8246e625181cdbe613b3552db"
     }
   ],
   "refusals": [
@@ -74,8 +74,8 @@
     {
       "what": "one bit of the signature is wrong, and the payment is sent regardless",
       "says": "failed on the network",
-      "hash": "22bbff5c91ea8601fca3710903df5d9fedc59a71aebd331abd4b98aefbf86c9a",
-      "link": "https://stellar.expert/explorer/testnet/tx/22bbff5c91ea8601fca3710903df5d9fedc59a71aebd331abd4b98aefbf86c9a"
+      "hash": "6522565ea31c4b3caa7c8035c361957214ee8f5aaa42137b22a2bf710a896598",
+      "link": "https://stellar.expert/explorer/testnet/tx/6522565ea31c4b3caa7c8035c361957214ee8f5aaa42137b22a2bf710a896598"
     }
   ]
 }

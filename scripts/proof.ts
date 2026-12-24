@@ -9,7 +9,7 @@ import { collect, type Done, leave, markClass, openCourse, removeSeat, sendMoney
 import { Client } from '../src/chain/contract.gen'
 import { ActionError } from '../src/chain/errors'
 import { Client as Money } from '../src/chain/money.gen'
-import { FLOORS, MONEY_ID, NETWORK, PASSPHRASE, ROLLCALL_ID, txLink } from '../src/chain/network'
+import { FLOORS, MONEY_ID, NETWORK, PASSPHRASE, ROLLCALL_ID, server, txLink } from '../src/chain/network'
 import { newPerson, type Person } from '../src/chain/people'
 import { readBalance, readClock, readCourse } from '../src/chain/read'
 import { nextClassAt, objectionsEnd, phase, silentAfter } from '../src/lib/register'
@@ -130,7 +130,8 @@ async function stoppedCourse() {
 
 /**
  * The same contract, paid in the network's own XLM instead of our play money. It goes through the contract that is built
- * into Stellar for its assets. Every account also pays its network fees in XLM, so balances may be off by less than one.
+ * into Stellar for its assets. Every account also pays its network fees in XLM, so those are looked up and counted too.
+ * Most are below 0.2 XLM. The first call to a new contract also pays rent for storing it, which was 35 XLM for this one.
  */
 async function xlmCourse() {
   const { steps, refusals, step } = newRecord()
@@ -142,25 +143,30 @@ async function xlmCourse() {
   ])
   const [school, fay, gus, stranger] = everyone
   const start = await Promise.all(everyone.map(has))
-  const changed = async (fees: number[]) => {
-    const now = await Promise.all(everyone.map(has))
-    for (const [i, n] of fees.entries()) {
-      const paid = start[i]! + FEE * BigInt(n) - now[i]!
-      assert(paid >= 0n && paid < 10_000_000n, `${everyone[i]!.name}: ${n} fees were expected, and the balance is off by ${paid}`)
-    }
+  const networkFees = new Map(everyone.map((person) => [person, 0n]))
+  async function by<T>(person: Person, doing: Promise<Done<T>>): Promise<Done<T>> {
+    const done = await doing
+    const sent = await server.getTransaction(done.hash)
+    assert('resultXdr' in sent, `the network does not know ${done.hash}`)
+    networkFees.set(person, networkFees.get(person)! + sent.resultXdr.feeCharged)
+    return done
+  }
+  const changed = async (classFees: number[]) => {
+    const expected = everyone.map((person, i) => start[i]! + FEE * BigInt(classFees[i]!) - networkFees.get(person)!)
+    assert.deepEqual(await Promise.all(everyone.map(has)), expected)
   }
 
-  const id = await step('A school opens a course of 8 classes at 20 XLM each', openCourse(school, { ...terms, name: 'Paid in XLM', token, starts: await readClock() }))
-  await Promise.all([fay, gus].map((f, seat) => step(`${f.name}'s family pays 160 XLM for all ${CLASSES} classes`, takeSeat(f, id, seat))))
+  const id = await step('A school opens a course of 8 classes at 20 XLM each', by(school, openCourse(school, { ...terms, name: 'Paid in XLM', token, starts: await readClock() })))
+  await Promise.all([fay, gus].map((f, seat) => step(`${f.name}'s family pays 160 XLM for all ${CLASSES} classes`, by(f, takeSeat(f, id, seat)))))
   await changed([0, -8, -8, 0])
-  await step('The school marks class 1', markClass(school, id))
+  await step('The school marks class 1', by(school, markClass(school, id)))
   await until(nextClassAt((await readCourse(id)).course))
-  await step('The school marks class 2, which did not happen', markClass(school, id))
-  assert.equal(await step("Gus's family says so, and 140 XLM comes back", leave(gus, id, 1, 1)), FEE * 7n)
-  await step('The school ends the course early', stopCourse(school, id))
+  await step('The school marks class 2, which did not happen', by(school, markClass(school, id)))
+  assert.equal(await step("Gus's family says so, and 140 XLM comes back", by(gus, leave(gus, id, 1, 1))), FEE * 7n)
+  await step('The school ends the course early', by(school, stopCourse(school, id)))
   await until(objectionsEnd((await readCourse(id)).course))
-  assert.equal(await step("A stranger sends Fay's family its unused 120 XLM", sendMoneyHome(stranger, id, [0, 1])), FEE * 6n)
-  assert.equal(await step('The school collects the 60 XLM it earned', collect(school, id)), FEE * 3n)
+  assert.equal(await step("A stranger sends Fay's family its unused 120 XLM", by(stranger, sendMoneyHome(stranger, id, [0, 1]))), FEE * 6n)
+  assert.equal(await step('The school collects the 60 XLM it earned', by(school, collect(school, id))), FEE * 3n)
   await changed([3, -2, -1, 0])
   return { id, steps, refusals }
 }
