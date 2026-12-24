@@ -1,13 +1,15 @@
 /**
- * Runs two courses on Stellar's test network with new accounts, checks every balance, and writes the transactions to
+ * Runs three courses on Stellar's test network with new accounts, checks every balance, and writes the transactions to
  * `docs/proof.json` and the README. It uses the same code as the website. Takes about two minutes: `npm run proof`.
  */
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { Asset } from '@stellar/stellar-sdk'
 import { collect, type Done, leave, markClass, openCourse, removeSeat, sendMoneyHome, stopCourse, takeSeat, takeTestMoney } from '../src/chain/act'
 import { Client } from '../src/chain/contract.gen'
 import { ActionError } from '../src/chain/errors'
-import { FLOORS, MONEY_ID, NETWORK, ROLLCALL_ID, txLink } from '../src/chain/network'
+import { Client as Money } from '../src/chain/money.gen'
+import { FLOORS, MONEY_ID, NETWORK, PASSPHRASE, ROLLCALL_ID, txLink } from '../src/chain/network'
 import { newPerson, type Person } from '../src/chain/people'
 import { readBalance, readClock, readCourse } from '../src/chain/read'
 import { nextClassAt, objectionsEnd, phase, silentAfter } from '../src/lib/register'
@@ -126,17 +128,54 @@ async function stoppedCourse() {
   return { id, steps, refusals }
 }
 
+/**
+ * The same contract, paid in the network's own XLM instead of our play money. It goes through the contract that is built
+ * into Stellar for its assets. Every account also pays its network fees in XLM, so balances may be off by less than one.
+ */
+async function xlmCourse() {
+  const { steps, refusals, step } = newRecord()
+  const token = Asset.native().contractId(PASSPHRASE)
+  const xlm = new Money({ ...NETWORK, contractId: token })
+  const has = async ({ address }: Person) => (await xlm.balance({ id: address })).result
+  const everyone = await Promise.all([
+    newPerson('School', 'school'), newPerson('Fay', 'family'), newPerson('Gus', 'family'), newPerson('Stranger', 'visitor'),
+  ])
+  const [school, fay, gus, stranger] = everyone
+  const start = await Promise.all(everyone.map(has))
+  const changed = async (fees: number[]) => {
+    const now = await Promise.all(everyone.map(has))
+    for (const [i, n] of fees.entries()) {
+      const paid = start[i]! + FEE * BigInt(n) - now[i]!
+      assert(paid >= 0n && paid < 10_000_000n, `${everyone[i]!.name}: ${n} fees were expected, and the balance is off by ${paid}`)
+    }
+  }
+
+  const id = await step('A school opens a course of 8 classes at 20 XLM each', openCourse(school, { ...terms, name: 'Paid in XLM', token, starts: await readClock() }))
+  await Promise.all([fay, gus].map((f, seat) => step(`${f.name}'s family pays 160 XLM for all ${CLASSES} classes`, takeSeat(f, id, seat))))
+  await changed([0, -8, -8, 0])
+  await step('The school marks class 1', markClass(school, id))
+  await until(nextClassAt((await readCourse(id)).course))
+  await step('The school marks class 2, which did not happen', markClass(school, id))
+  assert.equal(await step("Gus's family says so, and 140 XLM comes back", leave(gus, id, 1, 1)), FEE * 7n)
+  await step('The school ends the course early', stopCourse(school, id))
+  await until(objectionsEnd((await readCourse(id)).course))
+  assert.equal(await step("A stranger sends Fay's family its unused 120 XLM", sendMoneyHome(stranger, id, [0, 1])), FEE * 6n)
+  assert.equal(await step('The school collects the 60 XLM it earned', collect(school, id)), FEE * 3n)
+  await changed([3, -2, -1, 0])
+  return { id, steps, refusals }
+}
+
 const { result: floors } = await new Client({ ...NETWORK, contractId: ROLLCALL_ID }).floors()
 assert.deepEqual({ gap: Number(floors.gap), objection: Number(floors.objection) }, FLOORS, 'the site knows the shortest times this contract accepts')
 
-const [silent, stopped] = await Promise.all([silentCourse(), stoppedCourse()])
+const [silent, stopped, xlm] = await Promise.all([silentCourse(), stoppedCourse(), xlmCourse()])
 console.log(`\nEvery balance matches. In the first course families paid ${dollars(FEE * 5n)} for classes, and the school received ${dollars(FEE * 5n)}.`)
 
 const written = ({ id, steps, refusals }: typeof silent) => ({ course: id, steps, refusals })
 mkdirSync('docs', { recursive: true })
 writeFileSync(
   'docs/proof.json',
-  `${JSON.stringify({ network: 'testnet', ranAt: new Date().toISOString(), rollcall: ROLLCALL_ID, money: MONEY_ID, ...written(silent), stopped: written(stopped) }, null, 2)}\n`,
+  `${JSON.stringify({ network: 'testnet', ranAt: new Date().toISOString(), rollcall: ROLLCALL_ID, money: MONEY_ID, ...written(silent), stopped: written(stopped), xlm: written(xlm) }, null, 2)}\n`,
 )
 
 const table = (title: string, steps: Step[]) => [
@@ -144,7 +183,7 @@ const table = (title: string, steps: Step[]) => [
   '|---|---|',
   ...steps.map(({ what, hash, link }) => `| ${what} | [${hash.slice(0, 8)}](${link}) |`),
 ].join('\n')
-const tables = `${table('A school that goes silent', silent.steps)}\n\n${table('A school that ends a seat, then the course', stopped.steps)}`
+const tables = `${table('A school that goes silent', silent.steps)}\n\n${table('A school that ends a seat, then the course', stopped.steps)}\n\n${table('The same contract, paid in test XLM', xlm.steps)}`
 const readme = readFileSync('README.md', 'utf8')
 const filled = readme.replace(/(<!-- proof -->\r?\n)[^]*?(<!-- \/proof -->)/, (_, open, close) => `${open}${tables}\n${close}`)
 assert(filled.includes(tables), 'README.md has lost its proof markers')

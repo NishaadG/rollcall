@@ -99,7 +99,10 @@ async function explainFor({ secret }: Pick<Person, 'secret'>, error: unknown): P
 const seconds = (n: number) => BigInt(Math.round(n))
 
 export type NewCourse = Omit<Terms, 'school' | 'token' | 'starts' | 'gap' | 'objection' | 'silence'> &
-  Record<'starts' | 'gap' | 'objection' | 'silence', number>
+  Record<'starts' | 'gap' | 'objection' | 'silence', number> & {
+    /** The contract of the money it is paid in. The play money, unless told otherwise. */
+    token?: string
+  }
 
 export const openCourse = (school: Person, terms: NewCourse, tell?: Tell): Promise<Done<number>> =>
   send(
@@ -107,9 +110,9 @@ export const openCourse = (school: Person, terms: NewCourse, tell?: Tell): Promi
     (rollcall) =>
       rollcall.open({
         terms: {
+          token: MONEY_ID,
           ...terms,
           school: school.address,
-          token: MONEY_ID,
           starts: seconds(terms.starts),
           gap: seconds(terms.gap),
           objection: seconds(terms.objection),

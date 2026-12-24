@@ -40,7 +40,7 @@ In a hurry? The first page links to a course that has already finished.
 
 | Claim | How to check it | Time |
 |---|---|---|
-| A course works on the test network from payment to refund, and the balances match | `npm run proof` plays two with new accounts, compares each balance, and stops at the first mismatch | 2 min |
+| A course works on the test network from payment to refund, and the balances match | `npm run proof` plays three with new accounts, one of them paid in Stellar's own test XLM, compares each balance, and stops at the first mismatch | 2 min |
 | The contract refuses to pay early, to reopen, or to give an account a second seat | The same run tries it and needs each refusal | |
 | No order of events loses or creates money | `cargo test` plays 60 random runs of 150 steps, with several courses at once and accounts that get frozen. A second version of the rules works out every answer and balance first, and the contract has to match | 1 min, plus the first build |
 | A seat held with a passkey can only be spent by that passkey | `npm run proof:passkey` takes a seat in a real browser with a pretend fingerprint reader, wipes the browser, finds the seat again, and then tries eleven ways around the passkey. It needs Chrome | 2 min |
@@ -51,26 +51,38 @@ The last proof run is in [`docs/proof.json`](docs/proof.json). Running it again 
 <!-- proof -->
 | A school that goes silent | Transaction |
 |---|---|
-| The school opens a course of 8 classes at $20 each | [ccb45853](https://stellar.expert/explorer/testnet/tx/ccb45853f74988003d1bc1aacd1d1fc8e00410e1f8b9340feddfe16f47f73405) |
-| Ben's family pays for all 8 classes | [75a8d8a1](https://stellar.expert/explorer/testnet/tx/75a8d8a19aa71c82c853aa3f752947c629cfaa1923771ed4e4c14d88b0ea91e1) |
-| Ada's family pays for all 8 classes | [fd3e01d6](https://stellar.expert/explorer/testnet/tx/fd3e01d602163ad51ecb6db24936a10e28f7e8c938e5e0eabec71a5763655218) |
-| Cleo's family pays for all 8 classes | [91c53407](https://stellar.expert/explorer/testnet/tx/91c534077c5ca4d31dc0f5c1e857accf3b92ec6d84e8f5f2e8ee6fa68de19a8a) |
-| The school marks class 1 | [6749b9f9](https://stellar.expert/explorer/testnet/tx/6749b9f98354e68b84e17501eea42355d1f358802a2f12f2341180ccd423d918) |
-| The school marks class 2, which did not happen | [b037f584](https://stellar.expert/explorer/testnet/tx/b037f584c33553e19060d3d1f38baba7ddbc570f3af1d911191aa12ab5b64c63) |
-| Ben's family says class 2 did not happen, and leaves with that fee and every unused one | [cbc3236e](https://stellar.expert/explorer/testnet/tx/cbc3236e0a171a1f513d41c78d29a1cd15909e9a12916ca3467b0459fe9ebfdf) |
-| The school went silent, so a stranger sends the unused money home | [4c15b2f3](https://stellar.expert/explorer/testnet/tx/4c15b2f3f63da39bc7698d9863a706ef301588765b38821a66f2dcea4422d7f1) |
-| The school collects the fees it earned | [87131bad](https://stellar.expert/explorer/testnet/tx/87131bad6998ad70944bc3064a2adc4390a70e202f6389d0b0a8a07671658982) |
+| The school opens a course of 8 classes at $20 each | [a945a331](https://stellar.expert/explorer/testnet/tx/a945a33179b9750fa4b4a07512705d6884859ee4e46f2830f9fd47dc92f667da) |
+| Ben's family pays for all 8 classes | [c023c3ca](https://stellar.expert/explorer/testnet/tx/c023c3ca3245662c04fd7c1e1301cd7410d971eee39e3c58893f5f6048874cb2) |
+| Cleo's family pays for all 8 classes | [f09fc513](https://stellar.expert/explorer/testnet/tx/f09fc513471adffeb37b3e7ae392fa8e8decd9701d2609321956ac9aa47fa5af) |
+| Ada's family pays for all 8 classes | [79ad0184](https://stellar.expert/explorer/testnet/tx/79ad0184aecf56bdbe73a7abb12245ea8a552a9f1db7e40353bfc668d8bb2fa9) |
+| The school marks class 1 | [64f758f3](https://stellar.expert/explorer/testnet/tx/64f758f36e68732efb20f097e83134bbd9bdbe5f2ce4c8c81b3b41065108486e) |
+| The school marks class 2, which did not happen | [92f6adb0](https://stellar.expert/explorer/testnet/tx/92f6adb077ee13bcff2f00e9c57b184e4f5d40c95c71ecd196889a25fd019e47) |
+| Ben's family says class 2 did not happen, and leaves with that fee and every unused one | [7bb191d6](https://stellar.expert/explorer/testnet/tx/7bb191d6170ebf1b3d2ec7f797a2ce10465204340f7fe3fcf1d75f8a94e89d3c) |
+| The school went silent, so a stranger sends the unused money home | [8d6b55d5](https://stellar.expert/explorer/testnet/tx/8d6b55d53cfc42749c12358613ebc04f4870008cb1a60c5b9f5096621f0c690d) |
+| The school collects the fees it earned | [17b17998](https://stellar.expert/explorer/testnet/tx/17b1799820a01f3020c0cbde9c5de76b40f45fa913a4721bfcb27198a45252e9) |
 
 | A school that ends a seat, then the course | Transaction |
 |---|---|
-| Another school opens a course | [7f10f288](https://stellar.expert/explorer/testnet/tx/7f10f2887d7c9b321d940f680bc0c8d60d8ad9ca8b231fad806e16bff915a5ee) |
-| Eva's family pays for all 8 classes | [5dfa0730](https://stellar.expert/explorer/testnet/tx/5dfa0730fecfd2b6a6cb694c08df89d011fe85aba2411a56cc341d06736594d7) |
-| Dev's family pays for all 8 classes | [ef93cb18](https://stellar.expert/explorer/testnet/tx/ef93cb181150f8a168286ab9ae6dca9c575a6828ae5dc25f8c1348570ec8fe91) |
-| The school marks class 1 | [0a1a5519](https://stellar.expert/explorer/testnet/tx/0a1a5519084793caf3e7b65df5dbacb8200d8796f0cfdd5bd0ba9163f1e33130) |
-| The school ends Dev's seat, and has to return everything that is not final | [4109f387](https://stellar.expert/explorer/testnet/tx/4109f38724701f0a92c903c954e3de5e395db77fd93f8a037c46aef2da33dd00) |
-| The school ends the course early | [269dcbcd](https://stellar.expert/explorer/testnet/tx/269dcbcd83b31e13b4eed0910e8b3694729a62b166ddc41137a4449add4ac4aa) |
-| A stranger sends the unused money home | [929343d6](https://stellar.expert/explorer/testnet/tx/929343d63eec2c88874670d19c26b464917f94fdf5fa5f87528912bdbe071cf6) |
-| The school collects the one fee it earned | [b849a4a3](https://stellar.expert/explorer/testnet/tx/b849a4a3a1e0226f99a303cf45ff1d8cdfb17772ecedb1fa4e58d6974087b553) |
+| Another school opens a course | [c918bef3](https://stellar.expert/explorer/testnet/tx/c918bef38fab4e578dfe43c68bf6860b5b659c437a542c9cb8cb433b14eed643) |
+| Dev's family pays for all 8 classes | [00b9258e](https://stellar.expert/explorer/testnet/tx/00b9258e86c1279c334d632d16d73243418806a890ece2e92dcfd5033714267e) |
+| Eva's family pays for all 8 classes | [6712cc68](https://stellar.expert/explorer/testnet/tx/6712cc682fb3d4ef1b3f5c4070275fc1c620815024783e5ba874e0813fec508f) |
+| The school marks class 1 | [6ddce259](https://stellar.expert/explorer/testnet/tx/6ddce25994cbaa05ddf0317f2b698f32a430e84780665cd81fb87f891ce123e5) |
+| The school ends Dev's seat, and has to return everything that is not final | [9855611e](https://stellar.expert/explorer/testnet/tx/9855611e3c9046d3891929da2363a6d66f987804e62abf5ccd6721727a84d5c7) |
+| The school ends the course early | [35594a63](https://stellar.expert/explorer/testnet/tx/35594a63a44f9b598dcba1685a5ceb820312f3b2be2a7160af52b42fac936de7) |
+| A stranger sends the unused money home | [bb79a984](https://stellar.expert/explorer/testnet/tx/bb79a9847777bb88ed6fd3bce1e6cb981fc32a41e2244e8107217a75f58bccb8) |
+| The school collects the one fee it earned | [5b943d05](https://stellar.expert/explorer/testnet/tx/5b943d05650fbf18140c1a38f9a5d18cd5cae6cea06c38c9facbd9b085de0b07) |
+
+| The same contract, paid in test XLM | Transaction |
+|---|---|
+| A school opens a course of 8 classes at 20 XLM each | [ffaa32a2](https://stellar.expert/explorer/testnet/tx/ffaa32a286449ee69bdb8c5aaa5e45efb685cdd87435527bd17855cb3193cf48) |
+| Gus's family pays 160 XLM for all 8 classes | [8d11e98d](https://stellar.expert/explorer/testnet/tx/8d11e98d4dc4920f146512cc2edd6d4eb852c5eedcbb8205ee127bade6a652bf) |
+| Fay's family pays 160 XLM for all 8 classes | [7347f590](https://stellar.expert/explorer/testnet/tx/7347f590f12f507766aef21e17ef9d2f2dd8bbb37d00efc3fff7a808250ef901) |
+| The school marks class 1 | [67c5dcfa](https://stellar.expert/explorer/testnet/tx/67c5dcfa420e0cd4144ae60df8762e4e6b1c6e0885b9a8916f17360e3242f2fe) |
+| The school marks class 2, which did not happen | [c2ab9b7c](https://stellar.expert/explorer/testnet/tx/c2ab9b7caaf197bef6afea1deeb2f19c603ec83a8a82eb2590bb6b2f3227c843) |
+| Gus's family says so, and 140 XLM comes back | [e3ea6fe3](https://stellar.expert/explorer/testnet/tx/e3ea6fe3f7b07d08313bbec44d2531931d126b5693004faa76fc1ddf15f38e6b) |
+| The school ends the course early | [9228f29a](https://stellar.expert/explorer/testnet/tx/9228f29a4a1a0d6a54249ec8d474f8484de26d6fcf916d47b2bb00c67e6beec6) |
+| A stranger sends Fay's family its unused 120 XLM | [cf02294b](https://stellar.expert/explorer/testnet/tx/cf02294be55cc9ff467dd7249f022a334ee0d6fd7b5f5f6f6200e97052af46c0) |
+| The school collects the 60 XLM it earned | [061b5ce3](https://stellar.expert/explorer/testnet/tx/061b5ce34ea4e6ca3b254656946b9e0c21d6d713cd3db89a5eb1e5d14e21d96b) |
 <!-- /proof -->
 
 ## The rules
@@ -93,7 +105,7 @@ Why does saying so end the seat? There is no judge here, so both sides need a re
 | | |
 |---|---|
 | **Real** | Both contracts, running on Stellar's test network. Every payment, mark and refund you make is a public transaction |
-| **Play** | The money. Anyone can take $10,000 of it for free. The Rollcall contract is written for Stellar's token standard, but it has only run with this token and, in the tests, with Stellar's built-in one |
+| **Play** | The money. Anyone can take $10,000 of it for free. The contract is written for Stellar's token standard. The proof run also plays a course in test XLM, through the contract that is built into Stellar for its assets. Digital dollars such as USDC use that same built-in contract, but Rollcall has not been tried with them. The site only takes its own play money |
 | **Short** | The times. Demo courses use seconds. This deployment allows gaps of 5 seconds and 30 seconds to object. One for real use needs hours and days, which are set when it is deployed |
 | **Not done** | An audit. A way back for a family that loses its passkey, or for a school that loses its key: a school's test account is only in its browser, and without it nobody can collect the fees it earned. The families' money still goes home. Reminders to check the register. A way to pay in local money |
 | **Not known** | Whether schools will accept it. None uses it yet. Online tutors on Preply and italki already get paid only after each lesson is confirmed, which is the closest thing to evidence there is |

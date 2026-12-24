@@ -60,7 +60,7 @@ export function How() {
         <ul className="list">
           <li>The contracts are real and running on Stellar’s public test network: <A id={ROLLCALL_ID}>Rollcall</A> and <A id={MONEY_ID}>the play money</A>.</li>
           <li>Every payment, mark and refund you make here is a real transaction with a public record.</li>
-          <li>The money is play money that anyone can take for free. The contract is written for Stellar’s token standard, but it has only run with this token and, in tests, with Stellar’s built-in one.</li>
+          <li>The money is play money that anyone can take for free. The contract is written for Stellar’s token standard. It has also run a course in Stellar’s own test XLM, through the built-in contract that digital dollars such as USDC use too. It has not been tried with those, and this site only takes its own play money.</li>
           <li>Quick test accounts are kept in this browser. Clear it and they are gone. A school only has this kind, and without it nobody can collect the fees it earned. The families’ money still goes home.</li>
           <li>A seat held with a passkey can be found again after the browser is cleared. Delete the passkey and nobody can get the money out, not even us. It works only at this web address.</li>
           <li>The passkey prompt does not say what you are approving, so you are trusting this page to ask for what it shows.</li>

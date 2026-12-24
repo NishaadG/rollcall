@@ -1,54 +1,54 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-23T21:56:26.728Z",
+  "ranAt": "2026-12-24T02:20:31.987Z",
   "rollcall": "CAB25Z367ZPPCANIGDJGS33ATFEN2FS5ZLYDVJ5WTQISYO7ERMSVL53E",
   "money": "CDD6NQP2IAYNKAQH4WE3VEXELR47OC65EFLVCN5XLTPOS4DVL7WOMZTQ",
-  "course": 15,
+  "course": 24,
   "steps": [
     {
       "what": "The school opens a course of 8 classes at $20 each",
-      "hash": "ccb45853f74988003d1bc1aacd1d1fc8e00410e1f8b9340feddfe16f47f73405",
-      "link": "https://stellar.expert/explorer/testnet/tx/ccb45853f74988003d1bc1aacd1d1fc8e00410e1f8b9340feddfe16f47f73405"
+      "hash": "a945a33179b9750fa4b4a07512705d6884859ee4e46f2830f9fd47dc92f667da",
+      "link": "https://stellar.expert/explorer/testnet/tx/a945a33179b9750fa4b4a07512705d6884859ee4e46f2830f9fd47dc92f667da"
     },
     {
       "what": "Ben's family pays for all 8 classes",
-      "hash": "75a8d8a19aa71c82c853aa3f752947c629cfaa1923771ed4e4c14d88b0ea91e1",
-      "link": "https://stellar.expert/explorer/testnet/tx/75a8d8a19aa71c82c853aa3f752947c629cfaa1923771ed4e4c14d88b0ea91e1"
-    },
-    {
-      "what": "Ada's family pays for all 8 classes",
-      "hash": "fd3e01d602163ad51ecb6db24936a10e28f7e8c938e5e0eabec71a5763655218",
-      "link": "https://stellar.expert/explorer/testnet/tx/fd3e01d602163ad51ecb6db24936a10e28f7e8c938e5e0eabec71a5763655218"
+      "hash": "c023c3ca3245662c04fd7c1e1301cd7410d971eee39e3c58893f5f6048874cb2",
+      "link": "https://stellar.expert/explorer/testnet/tx/c023c3ca3245662c04fd7c1e1301cd7410d971eee39e3c58893f5f6048874cb2"
     },
     {
       "what": "Cleo's family pays for all 8 classes",
-      "hash": "91c534077c5ca4d31dc0f5c1e857accf3b92ec6d84e8f5f2e8ee6fa68de19a8a",
-      "link": "https://stellar.expert/explorer/testnet/tx/91c534077c5ca4d31dc0f5c1e857accf3b92ec6d84e8f5f2e8ee6fa68de19a8a"
+      "hash": "f09fc513471adffeb37b3e7ae392fa8e8decd9701d2609321956ac9aa47fa5af",
+      "link": "https://stellar.expert/explorer/testnet/tx/f09fc513471adffeb37b3e7ae392fa8e8decd9701d2609321956ac9aa47fa5af"
+    },
+    {
+      "what": "Ada's family pays for all 8 classes",
+      "hash": "79ad0184aecf56bdbe73a7abb12245ea8a552a9f1db7e40353bfc668d8bb2fa9",
+      "link": "https://stellar.expert/explorer/testnet/tx/79ad0184aecf56bdbe73a7abb12245ea8a552a9f1db7e40353bfc668d8bb2fa9"
     },
     {
       "what": "The school marks class 1",
-      "hash": "6749b9f98354e68b84e17501eea42355d1f358802a2f12f2341180ccd423d918",
-      "link": "https://stellar.expert/explorer/testnet/tx/6749b9f98354e68b84e17501eea42355d1f358802a2f12f2341180ccd423d918"
+      "hash": "64f758f36e68732efb20f097e83134bbd9bdbe5f2ce4c8c81b3b41065108486e",
+      "link": "https://stellar.expert/explorer/testnet/tx/64f758f36e68732efb20f097e83134bbd9bdbe5f2ce4c8c81b3b41065108486e"
     },
     {
       "what": "The school marks class 2, which did not happen",
-      "hash": "b037f584c33553e19060d3d1f38baba7ddbc570f3af1d911191aa12ab5b64c63",
-      "link": "https://stellar.expert/explorer/testnet/tx/b037f584c33553e19060d3d1f38baba7ddbc570f3af1d911191aa12ab5b64c63"
+      "hash": "92f6adb077ee13bcff2f00e9c57b184e4f5d40c95c71ecd196889a25fd019e47",
+      "link": "https://stellar.expert/explorer/testnet/tx/92f6adb077ee13bcff2f00e9c57b184e4f5d40c95c71ecd196889a25fd019e47"
     },
     {
       "what": "Ben's family says class 2 did not happen, and leaves with that fee and every unused one",
-      "hash": "cbc3236e0a171a1f513d41c78d29a1cd15909e9a12916ca3467b0459fe9ebfdf",
-      "link": "https://stellar.expert/explorer/testnet/tx/cbc3236e0a171a1f513d41c78d29a1cd15909e9a12916ca3467b0459fe9ebfdf"
+      "hash": "7bb191d6170ebf1b3d2ec7f797a2ce10465204340f7fe3fcf1d75f8a94e89d3c",
+      "link": "https://stellar.expert/explorer/testnet/tx/7bb191d6170ebf1b3d2ec7f797a2ce10465204340f7fe3fcf1d75f8a94e89d3c"
     },
     {
       "what": "The school went silent, so a stranger sends the unused money home",
-      "hash": "4c15b2f3f63da39bc7698d9863a706ef301588765b38821a66f2dcea4422d7f1",
-      "link": "https://stellar.expert/explorer/testnet/tx/4c15b2f3f63da39bc7698d9863a706ef301588765b38821a66f2dcea4422d7f1"
+      "hash": "8d6b55d53cfc42749c12358613ebc04f4870008cb1a60c5b9f5096621f0c690d",
+      "link": "https://stellar.expert/explorer/testnet/tx/8d6b55d53cfc42749c12358613ebc04f4870008cb1a60c5b9f5096621f0c690d"
     },
     {
       "what": "The school collects the fees it earned",
-      "hash": "87131bad6998ad70944bc3064a2adc4390a70e202f6389d0b0a8a07671658982",
-      "link": "https://stellar.expert/explorer/testnet/tx/87131bad6998ad70944bc3064a2adc4390a70e202f6389d0b0a8a07671658982"
+      "hash": "17b1799820a01f3020c0cbde9c5de76b40f45fa913a4721bfcb27198a45252e9",
+      "link": "https://stellar.expert/explorer/testnet/tx/17b1799820a01f3020c0cbde9c5de76b40f45fa913a4721bfcb27198a45252e9"
     }
   ],
   "refusals": [
@@ -74,47 +74,47 @@
     }
   ],
   "stopped": {
-    "course": 16,
+    "course": 25,
     "steps": [
       {
         "what": "Another school opens a course",
-        "hash": "7f10f2887d7c9b321d940f680bc0c8d60d8ad9ca8b231fad806e16bff915a5ee",
-        "link": "https://stellar.expert/explorer/testnet/tx/7f10f2887d7c9b321d940f680bc0c8d60d8ad9ca8b231fad806e16bff915a5ee"
-      },
-      {
-        "what": "Eva's family pays for all 8 classes",
-        "hash": "5dfa0730fecfd2b6a6cb694c08df89d011fe85aba2411a56cc341d06736594d7",
-        "link": "https://stellar.expert/explorer/testnet/tx/5dfa0730fecfd2b6a6cb694c08df89d011fe85aba2411a56cc341d06736594d7"
+        "hash": "c918bef38fab4e578dfe43c68bf6860b5b659c437a542c9cb8cb433b14eed643",
+        "link": "https://stellar.expert/explorer/testnet/tx/c918bef38fab4e578dfe43c68bf6860b5b659c437a542c9cb8cb433b14eed643"
       },
       {
         "what": "Dev's family pays for all 8 classes",
-        "hash": "ef93cb181150f8a168286ab9ae6dca9c575a6828ae5dc25f8c1348570ec8fe91",
-        "link": "https://stellar.expert/explorer/testnet/tx/ef93cb181150f8a168286ab9ae6dca9c575a6828ae5dc25f8c1348570ec8fe91"
+        "hash": "00b9258e86c1279c334d632d16d73243418806a890ece2e92dcfd5033714267e",
+        "link": "https://stellar.expert/explorer/testnet/tx/00b9258e86c1279c334d632d16d73243418806a890ece2e92dcfd5033714267e"
+      },
+      {
+        "what": "Eva's family pays for all 8 classes",
+        "hash": "6712cc682fb3d4ef1b3f5c4070275fc1c620815024783e5ba874e0813fec508f",
+        "link": "https://stellar.expert/explorer/testnet/tx/6712cc682fb3d4ef1b3f5c4070275fc1c620815024783e5ba874e0813fec508f"
       },
       {
         "what": "The school marks class 1",
-        "hash": "0a1a5519084793caf3e7b65df5dbacb8200d8796f0cfdd5bd0ba9163f1e33130",
-        "link": "https://stellar.expert/explorer/testnet/tx/0a1a5519084793caf3e7b65df5dbacb8200d8796f0cfdd5bd0ba9163f1e33130"
+        "hash": "6ddce25994cbaa05ddf0317f2b698f32a430e84780665cd81fb87f891ce123e5",
+        "link": "https://stellar.expert/explorer/testnet/tx/6ddce25994cbaa05ddf0317f2b698f32a430e84780665cd81fb87f891ce123e5"
       },
       {
         "what": "The school ends Dev's seat, and has to return everything that is not final",
-        "hash": "4109f38724701f0a92c903c954e3de5e395db77fd93f8a037c46aef2da33dd00",
-        "link": "https://stellar.expert/explorer/testnet/tx/4109f38724701f0a92c903c954e3de5e395db77fd93f8a037c46aef2da33dd00"
+        "hash": "9855611e3c9046d3891929da2363a6d66f987804e62abf5ccd6721727a84d5c7",
+        "link": "https://stellar.expert/explorer/testnet/tx/9855611e3c9046d3891929da2363a6d66f987804e62abf5ccd6721727a84d5c7"
       },
       {
         "what": "The school ends the course early",
-        "hash": "269dcbcd83b31e13b4eed0910e8b3694729a62b166ddc41137a4449add4ac4aa",
-        "link": "https://stellar.expert/explorer/testnet/tx/269dcbcd83b31e13b4eed0910e8b3694729a62b166ddc41137a4449add4ac4aa"
+        "hash": "35594a63a44f9b598dcba1685a5ceb820312f3b2be2a7160af52b42fac936de7",
+        "link": "https://stellar.expert/explorer/testnet/tx/35594a63a44f9b598dcba1685a5ceb820312f3b2be2a7160af52b42fac936de7"
       },
       {
         "what": "A stranger sends the unused money home",
-        "hash": "929343d63eec2c88874670d19c26b464917f94fdf5fa5f87528912bdbe071cf6",
-        "link": "https://stellar.expert/explorer/testnet/tx/929343d63eec2c88874670d19c26b464917f94fdf5fa5f87528912bdbe071cf6"
+        "hash": "bb79a9847777bb88ed6fd3bce1e6cb981fc32a41e2244e8107217a75f58bccb8",
+        "link": "https://stellar.expert/explorer/testnet/tx/bb79a9847777bb88ed6fd3bce1e6cb981fc32a41e2244e8107217a75f58bccb8"
       },
       {
         "what": "The school collects the one fee it earned",
-        "hash": "b849a4a3a1e0226f99a303cf45ff1d8cdfb17772ecedb1fa4e58d6974087b553",
-        "link": "https://stellar.expert/explorer/testnet/tx/b849a4a3a1e0226f99a303cf45ff1d8cdfb17772ecedb1fa4e58d6974087b553"
+        "hash": "5b943d05650fbf18140c1a38f9a5d18cd5cae6cea06c38c9facbd9b085de0b07",
+        "link": "https://stellar.expert/explorer/testnet/tx/5b943d05650fbf18140c1a38f9a5d18cd5cae6cea06c38c9facbd9b085de0b07"
       }
     ],
     "refusals": [
@@ -127,5 +127,56 @@
         "reason": "FamilyCanStillObject"
       }
     ]
+  },
+  "xlm": {
+    "course": 23,
+    "steps": [
+      {
+        "what": "A school opens a course of 8 classes at 20 XLM each",
+        "hash": "ffaa32a286449ee69bdb8c5aaa5e45efb685cdd87435527bd17855cb3193cf48",
+        "link": "https://stellar.expert/explorer/testnet/tx/ffaa32a286449ee69bdb8c5aaa5e45efb685cdd87435527bd17855cb3193cf48"
+      },
+      {
+        "what": "Gus's family pays 160 XLM for all 8 classes",
+        "hash": "8d11e98d4dc4920f146512cc2edd6d4eb852c5eedcbb8205ee127bade6a652bf",
+        "link": "https://stellar.expert/explorer/testnet/tx/8d11e98d4dc4920f146512cc2edd6d4eb852c5eedcbb8205ee127bade6a652bf"
+      },
+      {
+        "what": "Fay's family pays 160 XLM for all 8 classes",
+        "hash": "7347f590f12f507766aef21e17ef9d2f2dd8bbb37d00efc3fff7a808250ef901",
+        "link": "https://stellar.expert/explorer/testnet/tx/7347f590f12f507766aef21e17ef9d2f2dd8bbb37d00efc3fff7a808250ef901"
+      },
+      {
+        "what": "The school marks class 1",
+        "hash": "67c5dcfa420e0cd4144ae60df8762e4e6b1c6e0885b9a8916f17360e3242f2fe",
+        "link": "https://stellar.expert/explorer/testnet/tx/67c5dcfa420e0cd4144ae60df8762e4e6b1c6e0885b9a8916f17360e3242f2fe"
+      },
+      {
+        "what": "The school marks class 2, which did not happen",
+        "hash": "c2ab9b7caaf197bef6afea1deeb2f19c603ec83a8a82eb2590bb6b2f3227c843",
+        "link": "https://stellar.expert/explorer/testnet/tx/c2ab9b7caaf197bef6afea1deeb2f19c603ec83a8a82eb2590bb6b2f3227c843"
+      },
+      {
+        "what": "Gus's family says so, and 140 XLM comes back",
+        "hash": "e3ea6fe3f7b07d08313bbec44d2531931d126b5693004faa76fc1ddf15f38e6b",
+        "link": "https://stellar.expert/explorer/testnet/tx/e3ea6fe3f7b07d08313bbec44d2531931d126b5693004faa76fc1ddf15f38e6b"
+      },
+      {
+        "what": "The school ends the course early",
+        "hash": "9228f29a4a1a0d6a54249ec8d474f8484de26d6fcf916d47b2bb00c67e6beec6",
+        "link": "https://stellar.expert/explorer/testnet/tx/9228f29a4a1a0d6a54249ec8d474f8484de26d6fcf916d47b2bb00c67e6beec6"
+      },
+      {
+        "what": "A stranger sends Fay's family its unused 120 XLM",
+        "hash": "cf02294be55cc9ff467dd7249f022a334ee0d6fd7b5f5f6f6200e97052af46c0",
+        "link": "https://stellar.expert/explorer/testnet/tx/cf02294be55cc9ff467dd7249f022a334ee0d6fd7b5f5f6f6200e97052af46c0"
+      },
+      {
+        "what": "The school collects the 60 XLM it earned",
+        "hash": "061b5ce34ea4e6ca3b254656946b9e0c21d6d713cd3db89a5eb1e5d14e21d96b",
+        "link": "https://stellar.expert/explorer/testnet/tx/061b5ce34ea4e6ca3b254656946b9e0c21d6d713cd3db89a5eb1e5d14e21d96b"
+      }
+    ],
+    "refusals": []
   }
 }
