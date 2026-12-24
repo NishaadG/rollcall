@@ -91,9 +91,9 @@ export function StoryCard({ story: saved, cast, state, history, clock, action }:
           </Part>
         )}
         {step === 'mark' && (
-          <Part as="the school" title="The first class has just finished">
+          <Part as="the school" title={waitForClass ? 'The first class is about to start' : 'The first class has just finished'}>
             <p>
-              Take the roll. One {dollars(fee)} fee per child is set aside for you, in pencil. If no family objects within{' '}
+              {waitForClass ? 'Then you take' : 'Take'} the roll. One {dollars(fee)} fee per child is set aside for you, in pencil. If no family objects within{' '}
               {duration(Number(objection))}, it turns to ink and it is yours.
             </p>
             <Press action={action} name="mark" onPress={mark} wait={waitForClass}>

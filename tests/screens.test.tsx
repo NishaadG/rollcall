@@ -51,6 +51,12 @@ describe('what the story shows', () => {
     ['the school collecting', state({ ...disputed, pending: [], earned: 5n * FEE }, [seat('YOU', { until: 2, refund: 6n * FEE }), left], 260), ['Collect $100']],
   ])('%s', (_, at, expected) => expect(buttons(show(at))).toEqual(expected))
 
+  it('does not say that a class is finished before it can start', () => {
+    const before = show(state({}, all, 95))
+    expect(text(before)).toContain('The first class is about to start')
+    expect(buttons(before)).toEqual(['Mark class 1 as held (not yet)'])
+    expect(text(show(state({}, all, 100)))).toContain('The first class has just finished')
+  })
   it('tells a family that said nothing what it paid for', () => {
     const at = state({ held: 2, last: 130n, disputed: 1, collected: 5n * FEE }, [seat('YOU', { until: 2, refund: 6n * FEE }), left], 300)
     expect(text(show(at))).toContain('You paid $160 and got $120 back')
